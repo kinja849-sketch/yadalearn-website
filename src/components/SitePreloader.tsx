@@ -596,8 +596,15 @@ export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete, onPrep
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
+    const handleResize = () => {
+      sizeCanvases();
+      if (!cancelled && !completed && anim) {
+        anim.resize();
+      }
+    };
+
     sizeCanvases();
-    window.addEventListener('resize', sizeCanvases);
+    window.addEventListener('resize', handleResize);
 
     const isMobile = window.innerWidth <= 1024;
     const maxDim = 1.15 * Math.max(window.innerWidth, window.innerHeight);
@@ -618,10 +625,14 @@ export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete, onPrep
     let completed = false;
     let masterTl: gsap.core.Timeline | null = null;
     let anim: AnimationItem | null = null;
+    let startRaf = 0;
 
     const finishPreloader = () => {
       if (completed) return;
       completed = true;
+      const instance = anim;
+      anim = null;
+      instance?.destroy();
       onPreparePageRef.current?.();
       document.body.style.overflow = prevOverflow;
       setIsDone(true);
@@ -644,10 +655,21 @@ export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete, onPrep
             progressiveLoad: false,
           },
         });
+        anim.setSubframe(false);
 
         const totalFrames = Math.max(1, Math.floor(anim.totalFrames || 536) - 1);
         const playhead = { frame: 0 };
+        let lastRenderedFrame = 0;
         anim.goToAndStop(0, true);
+
+        const renderFrameIfChanged = () => {
+          if (cancelled || completed || !anim) return;
+          const nextFrame = Math.round(playhead.frame);
+          if (nextFrame !== lastRenderedFrame) {
+            lastRenderedFrame = nextFrame;
+            anim.goToAndStop(nextFrame, true);
+          }
+        };
 
         // Phase 1 (frames 0 -> 453): Energetic kick & flight toward the net
         // Phase 2 (frames 453 -> 535): Ball hits & rotates on the net while becoming the YadaLearn logo-ball
@@ -656,6 +678,7 @@ export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete, onPrep
         const netSpinDuration = 1.85;
 
         const tl = gsap.timeline({
+          paused: true,
           onComplete: finishPreloader,
         });
         masterTl = tl;
@@ -666,9 +689,7 @@ export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete, onPrep
             frame: kickEndFrame,
             duration: kickDuration,
             ease: 'none',
-            onUpdate: () => {
-              anim?.goToAndStop(playhead.frame, true);
-            },
+            onUpdate: renderFrameIfChanged,
           },
           0
         );
@@ -679,9 +700,7 @@ export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete, onPrep
             frame: totalFrames,
             duration: netSpinDuration,
             ease: 'power1.out',
-            onUpdate: () => {
-              anim?.goToAndStop(playhead.frame, true);
-            },
+            onUpdate: renderFrameIfChanged,
           },
           kickDuration
         );
@@ -792,6 +811,13 @@ export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete, onPrep
           },
           irisStart + 0.92
         );
+
+        startRaf = requestAnimationFrame(() => {
+          if (!cancelled) {
+            anim?.resize();
+            tl.play(0);
+          }
+        });
       })
       .catch(() => {
         if (!cancelled) finishPreloader();
@@ -799,9 +825,12 @@ export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete, onPrep
 
     return () => {
       cancelled = true;
+      cancelAnimationFrame(startRaf);
       masterTl?.kill();
-      anim?.destroy();
-      window.removeEventListener('resize', sizeCanvases);
+      const instance = anim;
+      anim = null;
+      instance?.destroy();
+      window.removeEventListener('resize', handleResize);
       document.body.style.overflow = prevOverflow;
     };
   }, [drawIrisFrame, sizeCanvases]);
@@ -822,10 +851,10 @@ export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete, onPrep
       >
         <PreloaderColorTemplateBackdrop />
 
-        {/* Full-viewport uncropped vector animation (canvas-rendered for 60fps playback) */}
+        {/* Full-viewport uncropped vector animation */}
         <div
           ref={svgContainerRef}
-          className="absolute inset-0 w-full h-full flex items-center justify-center will-change-transform origin-center z-20 lottie-clean"
+          className="absolute inset-0 w-full h-full flex items-center justify-center origin-center z-20 lottie-clean"
         />
 
         {/* Centered Platform Name & Slogan Reveal after the preloader animation ends */}

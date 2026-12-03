@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   CAREER_BENEFITS,
-  FAQ_ITEMS,
   GENERATED_IMAGES,
   ProgramTrack,
   TESTIMONIALS,
@@ -13,9 +12,9 @@ import { SiteFooterCard } from './SiteFooterCard';
 import {
   CareersHeroHillsSvg,
   CareersHotAirBalloonSvg,
-  FaqHeroBannerSvg,
   OurStoryHeroFlowerSvg,
 } from './SubPageVectors';
+import { FaqScrollChat } from './FaqScrollChat';
 import { PageRoute } from './PageTransition';
 import { ModalKind } from './Header';
 
@@ -484,100 +483,19 @@ export const CareersPage: React.FC<SubPageBaseProps> = ({
 
 /**
  * 3. FAQ PAGE — YadaLearn Frequently Asked Questions:
- * Mint-green hero with Lottie animation + white 2-col accordion card + mint footer.
+ * Scroll-triggered conversational Q&A experience with character avatars & forest/lime/yellow palette.
  */
 export const FaqPage: React.FC<SubPageBaseProps> = ({
   onNavigate,
   onSelectTrack,
   onOpenModal,
 }) => {
-  const [openId, setOpenId] = useState<string>(FAQ_ITEMS[0].id);
-  const categories: ('Getting Started' | 'Classes & Aoede')[] = [
-    'Getting Started',
-    'Classes & Aoede',
-  ];
-
   return (
-    <div className="w-full min-h-screen bg-[#a7eb98] text-black overflow-x-clip">
-      {/* FAQ Hero Banner (`1512x525` SVG + `0FAQ/sun.json`) */}
-      <section className="w-full max-lg:pt-[4.0625rem] lg:h-[35.5625rem] flex justify-center overflow-hidden">
-        <div className="w-full h-auto lg:h-full lg:w-auto relative overflow-hidden">
-          <FaqHeroBannerSvg />
-          <div className="absolute top-[19.7%] left-[49.3%] w-[45%] h-auto z-10 pointer-events-none">
-            <LottieAnimation
-              path="/assets/lottie/0FAQ/sun.json"
-              renderer="svg"
-              loop
-              autoplay
-              className="w-full h-auto"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* White Rounded Accordion Card */}
-      <section className="px-5 lg:px-[3.125rem] mb-12 lg:mb-16">
-        <div className="bg-white corners-small py-12 px-6 lg:py-24 lg:px-16 grid grid-cols-12 gap-8 shadow-sm">
-          <div className="col-span-12 lg:col-start-2 lg:col-span-4 flex flex-col items-start">
-            <h1 className="title-4 text-black mb-5">Frequently Asked Questions</h1>
-            <p className="text-body text-black/75 mb-8">
-              Got questions before diving in? Here’s the real talk on how live classes, Aoede voice chat, and parent QR linking actually work.
-            </p>
-            <ScallopedButton
-              variant="cta-blue"
-              scrollReveal={false}
-              onClick={() => onNavigate('contact')}
-            >
-              Contact us
-            </ScallopedButton>
-          </div>
-
-          <div className="col-span-12 lg:col-start-7 lg:col-span-5 space-y-12">
-            {categories.map((cat) => (
-              <div key={cat}>
-                <h2 className="title-5 text-[#2668fd] mb-6">{cat}</h2>
-                <div className="border-b border-[#2668fd]">
-                  {FAQ_ITEMS.filter((f) => f.category === cat).map((item) => {
-                    const isOpen = openId === item.id;
-                    return (
-                      <div key={item.id} className="border-t border-[#2668fd]">
-                        <button
-                          type="button"
-                          aria-expanded={isOpen}
-                          onClick={() => setOpenId(isOpen ? '' : item.id)}
-                          className="w-full py-5 flex items-center justify-between gap-4 text-left cursor-pointer"
-                        >
-                          <h3 className="text-body font-semibold text-black">{item.question}</h3>
-                          <span
-                            className={`btn-round !w-[2.2rem] !h-[2.2rem] !bg-[#ffcccd] shrink-0 transition-transform duration-300 ${
-                              isOpen ? 'rotate-45' : 'rotate-0'
-                            }`}
-                          >
-                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                              <path
-                                d="M7 1V13M1 7H13"
-                                stroke="#2668FD"
-                                strokeWidth="2.4"
-                                strokeLinecap="round"
-                              />
-                            </svg>
-                          </span>
-                        </button>
-                        {isOpen && (
-                          <div className="pb-6 pr-8 text-body text-black/75">{item.answer}</div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+    <div className="w-full min-h-screen bg-[#44678a] text-[#F4F4F2] overflow-x-clip">
+      <FaqScrollChat onContactClick={() => onNavigate('contact')} />
 
       <SiteFooterCard
-        bgColor="#a7eb98"
+        bgColor="#44678a"
         onNavigate={onNavigate}
         onSelectTrack={onSelectTrack}
         onOpenModal={onOpenModal}

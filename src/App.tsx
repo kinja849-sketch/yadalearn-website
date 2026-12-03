@@ -33,7 +33,7 @@ function getCurtainPalette(route: PageRoute, track: ProgramTrack): CurtainPalett
     case 'our-story':
       return { main: '#f3efe0', curtainBg: '#fd4401', curtainFan2: '#fdcb40', isHomeLike: false };
     case 'faq':
-      return { main: '#a7eb98', curtainBg: '#005c00', curtainFan2: '#a7eb98', isHomeLike: false };
+      return { main: '#023E21', curtainBg: '#037D43', curtainFan2: '#85C431', isHomeLike: false };
     case 'contact':
       return { main: '#cff2f1', curtainBg: '#2668fd', curtainFan2: '#cff2f1', isHomeLike: false };
     case 'global-hubs':
