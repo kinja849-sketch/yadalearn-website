@@ -4,6 +4,7 @@ import gsap from 'gsap';
 
 interface SitePreloaderProps {
   onComplete: () => void;
+  onPreparePage?: () => void;
 }
 
 const degToRad = (deg: number) => (deg * Math.PI) / 180;
@@ -187,7 +188,8 @@ function getYadaLearnBallTexture(): Promise<string> {
           ctx.stroke();
 
           ctx.restore();
-          resolve(canvas.toDataURL('image/png'));
+          const webpUrl = canvas.toDataURL('image/webp', 0.92);
+          resolve(webpUrl.startsWith('data:image/webp') ? webpUrl : canvas.toDataURL('image/png'));
         } catch {
           resolve('/yadalearn-logo.png');
         }
@@ -217,10 +219,20 @@ function buildYadaLearnBallPreloaderData(
   rawData: Record<string, unknown>,
   ballLogoDataUrl: string
 ): Record<string, unknown> {
-  const data = structuredClone(rawData) as Record<string, any>;
-  if (!Array.isArray(data.assets) || !Array.isArray(data.layers)) {
-    return data;
+  if (!Array.isArray(rawData.assets) || !Array.isArray(rawData.layers)) {
+    return rawData;
   }
+
+  // Shallow-clone top-level structure and only clone the specific assets/layers we mutate,
+  // avoiding a costly full-tree structuredClone of the 4.6MB Lottie JSON on startup.
+  const data = {
+    ...rawData,
+    assets: [...rawData.assets],
+    layers: rawData.layers
+      .filter((l: LottieLayer) => l.ind !== 4)
+      .map((l: LottieLayer) => (l.ind === 5 ? { ...l, op: 545 } : l)),
+    op: 536,
+  } as Record<string, any>;
 
   // 1. Register the spherical YadaLearn logo-ball image asset
   data.assets.push({
@@ -295,77 +307,87 @@ function buildYadaLearnBallPreloaderData(
   //    - Use `5_net` for Layer 9 (`Frame 6`)
   //    - Rebound impact squash `[171, 104]` smoothly back into a crisp sphere `[138, 138]` as spin settles
   //    - Hold `Null 2` stationary so the net & YadaLearn ball stay centered on screen
-  const netComp = data.assets.find((a: LottieAsset) => String(a.id) === '3');
-  if (netComp && Array.isArray(netComp.layers)) {
-    const null2 = netComp.layers.find((l: LottieLayer) => l.ind === 1);
-    if (null2?.ks) {
-      null2.ks.p = { a: 0, k: [720, 512] };
-    }
-
-    const ballInNet = netComp.layers.find((l: LottieLayer) => l.ind === 9);
-    if (ballInNet) {
-      ballInNet.refId = '5_net';
-      if (ballInNet.ks) {
-        ballInNet.ks.s = {
-          a: 1,
-          k: [
-            {
-              t: 9.997,
-              s: [197.044, 95.633, 100],
-              i: { x: [0, 0, 0.667], y: [1, 1, 1] },
-              o: { x: [0.167, 0.167, 0.167], y: [0.167, 0.167, 1] },
+  const netCompIdx = data.assets.findIndex((a: LottieAsset) => String(a.id) === '3');
+  if (netCompIdx >= 0 && Array.isArray(data.assets[netCompIdx].layers)) {
+    const origNetComp = data.assets[netCompIdx];
+    const netComp = {
+      ...origNetComp,
+      layers: origNetComp.layers.map((l: LottieLayer) => {
+        if (l.ind === 1 && l.ks) {
+          return { ...l, ks: { ...l.ks, p: { a: 0, k: [720, 512] } } };
+        }
+        if (l.ind === 9) {
+          return {
+            ...l,
+            refId: '5_net',
+            ks: l.ks
+              ? {
+                  ...l.ks,
+                  s: {
+                    a: 1,
+                    k: [
+                      {
+                        t: 9.997,
+                        s: [197.044, 95.633, 100],
+                        i: { x: [0, 0, 0.667], y: [1, 1, 1] },
+                        o: { x: [0.167, 0.167, 0.167], y: [0.167, 0.167, 1] },
+                      },
+                      {
+                        t: 48,
+                        s: [168, 108, 100],
+                        i: { x: [0.42, 0.42, 0.667], y: [1, 1, 1] },
+                        o: { x: [0.25, 0.25, 0.167], y: [0, 0, 0] },
+                      },
+                      {
+                        t: 74,
+                        s: [138, 138, 100],
+                      },
+                    ],
+                  },
+                }
+              : l.ks,
+          };
+        }
+        if (l.ind === 7 && l.ks) {
+          return {
+            ...l,
+            ks: {
+              ...l.ks,
+              s: {
+                a: 1,
+                k: [
+                  {
+                    t: 48,
+                    s: [55.055, 96.39, 100],
+                    i: { x: [0.42, 0.42, 0.667], y: [1, 1, 1] },
+                    o: { x: [0.25, 0.25, 0.167], y: [0, 0, 0] },
+                  },
+                  { t: 74, s: [72, 72, 100] },
+                ],
+              },
             },
-            {
-              t: 48,
-              s: [168, 108, 100],
-              i: { x: [0.42, 0.42, 0.667], y: [1, 1, 1] },
-              o: { x: [0.25, 0.25, 0.167], y: [0, 0, 0] },
+          };
+        }
+        if (l.ind === 8 && l.ks) {
+          return {
+            ...l,
+            ks: {
+              ...l.ks,
+              o: {
+                a: 1,
+                k: [
+                  { t: 56, s: [100], i: { x: [0.667], y: [1] }, o: { x: [0.333], y: [0] } },
+                  { t: 74, s: [18] },
+                ],
+              },
             },
-            {
-              t: 74,
-              s: [138, 138, 100],
-            },
-          ],
-        };
-      }
-    }
-
-    const ballShine = netComp.layers.find((l: LottieLayer) => l.ind === 7);
-    if (ballShine?.ks) {
-      ballShine.ks.s = {
-        a: 1,
-        k: [
-          {
-            t: 48,
-            s: [55.055, 96.39, 100],
-            i: { x: [0.42, 0.42, 0.667], y: [1, 1, 1] },
-            o: { x: [0.25, 0.25, 0.167], y: [0, 0, 0] },
-          },
-          { t: 74, s: [72, 72, 100] },
-        ],
-      };
-    }
-
-    const netEffects = netComp.layers.find((l: LottieLayer) => l.ind === 8);
-    if (netEffects?.ks) {
-      netEffects.ks.o = {
-        a: 1,
-        k: [
-          { t: 56, s: [100], i: { x: [0.667], y: [1] }, o: { x: [0.333], y: [0] } },
-          { t: 74, s: [18] },
-        ],
-      };
-    }
+          };
+        }
+        return l;
+      }),
+    };
+    data.assets[netCompIdx] = netComp;
   }
-
-  // 4. Remove Root Layer 4 (the reverse rewind out of the net) and extend Root Layer 5
-  //    so the ball finishes spinning upright on the net and holds cleanly as the YadaLearn logo-ball.
-  data.layers = data.layers.filter((l: LottieLayer) => l.ind !== 4);
-  const forwardNetLayer = data.layers.find((l: LottieLayer) => l.ind === 5);
-  if (forwardNetLayer) {
-    forwardNetLayer.op = 545;
-  }
-  data.op = 536;
 
   return data;
 }
@@ -426,7 +448,7 @@ const PreloaderColorTemplateBackdrop: React.FC = () => (
  *   the YadaLearn logo takes the color, identity, and spherical shape of the ball and becomes the ball
  *   inside the net before the diagonal curtain iris sweeps open into the application.
  */
-export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete }) => {
+export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete, onPreparePage }) => {
   const [isDone, setIsDone] = useState(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -441,6 +463,8 @@ export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete }) => {
   const hasPlayedRef = useRef(false);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
+  const onPreparePageRef = useRef(onPreparePage);
+  onPreparePageRef.current = onPreparePage;
 
   const squareRef = useRef({ width: 0, height: 0, angle: 0 });
   const fansRef = useRef([
@@ -563,6 +587,7 @@ export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete }) => {
 
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) {
+      onPreparePageRef.current?.();
       setIsDone(true);
       onCompleteRef.current();
       return;
@@ -597,6 +622,7 @@ export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete }) => {
     const finishPreloader = () => {
       if (completed) return;
       completed = true;
+      onPreparePageRef.current?.();
       document.body.style.overflow = prevOverflow;
       setIsDone(true);
       onCompleteRef.current();
@@ -709,6 +735,15 @@ export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete }) => {
         );
 
         // Hold cleanly on "YadaLearn: Every Lesson a Treasure", then sweep open into the main page
+        // Mount the background page during this static hold so the SVG preloader has zero main-thread contention.
+        tl.call(
+          () => {
+            onPreparePageRef.current?.();
+          },
+          [],
+          brandRevealStart + 0.35
+        );
+
         const irisStart = brandRevealStart + 1.85;
 
         tl.call(
@@ -787,13 +822,10 @@ export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete }) => {
       >
         <PreloaderColorTemplateBackdrop />
 
-        {/* Full-viewport uncropped vector animation with crisp contrast drop-shadow */}
+        {/* Full-viewport uncropped vector animation (canvas-rendered for 60fps playback) */}
         <div
           ref={svgContainerRef}
           className="absolute inset-0 w-full h-full flex items-center justify-center will-change-transform origin-center z-20 lottie-clean"
-          style={{
-            filter: 'drop-shadow(0 6px 22px rgba(17, 24, 39, 0.14))',
-          }}
         />
 
         {/* Centered Platform Name & Slogan Reveal after the preloader animation ends */}

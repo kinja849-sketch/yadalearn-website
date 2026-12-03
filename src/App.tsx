@@ -58,6 +58,7 @@ export default function App() {
   const [activePage, setActivePage] = useState<PageRoute>('home');
   const [activeModal, setActiveModal] = useState<ModalKind>(null);
   const [logoColor, setLogoColor] = useState('#2668fd');
+  const [isPageReady, setIsPageReady] = useState(false);
   const [isCurtainComplete, setIsCurtainComplete] = useState(false);
 
   const curtainRef = useRef<CurtainTransitionHandle>(null);
@@ -67,11 +68,16 @@ export default function App() {
   const activeTrack: ProgramTrack = PROGRAM_TRACKS[activeTrackIndex];
 
   useEffect(() => {
+    if (!isPageReady) return;
     const refresh = () => ScrollTrigger.refresh();
+    const raf = requestAnimationFrame(refresh);
     window.addEventListener('load', refresh);
     document.fonts?.ready.then(refresh);
-    return () => window.removeEventListener('load', refresh);
-  }, []);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('load', refresh);
+    };
+  }, [isPageReady]);
 
   const triggerCurtainTransition = useCallback(
     (palette: CurtainPalette, action: () => void) => {
@@ -148,105 +154,115 @@ export default function App() {
 
   return (
     <div className="min-h-screen w-full bg-[#f3efe0] text-black">
-      <Header
-        activeTrack={activeTrack}
-        activePage={activePage}
-        logoColor={logoColor}
-        onSelectTrack={handleSelectTrackById}
-        onNavigate={handleNavigate}
-        onOpenModal={setActiveModal}
-      />
-
-      {activePage === 'home' && (
+      {isPageReady && (
         <>
-          <main>
-            <div className="relative w-full">
-              <HeroWheel
-                activeIndex={activeTrackIndex}
-                onChangeIndex={setActiveTrackIndex}
-                onScrollToServices={handleScrollToServices}
-                heroCardFlipRef={heroCardFlipRef}
-                heroCardVerticalRef={heroCardVerticalRef}
-                isCurtainComplete={isCurtainComplete}
-              />
-
-              <ProgramCardsSection
-                secondaryColor={activeTrack.secondaryColor}
-                onExploreTracks={() => handleNavigate('global-hubs')}
-                heroCardFlipRef={heroCardFlipRef}
-                heroCardVerticalRef={heroCardVerticalRef}
-              />
-            </div>
-
-            <KineticWordSection
-              activeTrackId={activeTrack.id}
-              secondaryColor={activeTrack.secondaryColor}
-              onAboutClick={() => handleNavigate('our-story')}
-            />
-
-            <EditorialSplitSection
-              activeTrackId={activeTrack.id}
-              onExploreTracks={() => handleNavigate('global-hubs')}
-            />
-
-            <GettingStartedSection
-              onGetStarted={() => handleNavigate('get-started')}
-            />
-          </main>
-
-          <NextStopAndFooter
+          <Header
             activeTrack={activeTrack}
-            onExploreNextTrack={handleExploreNextTrack}
+            activePage={activePage}
+            logoColor={logoColor}
             onSelectTrack={handleSelectTrackById}
             onNavigate={handleNavigate}
             onOpenModal={setActiveModal}
-            onLogoColorChange={setLogoColor}
           />
+
+          {activePage === 'home' && (
+            <>
+              <main>
+                <div className="relative w-full">
+                  <HeroWheel
+                    activeIndex={activeTrackIndex}
+                    onChangeIndex={setActiveTrackIndex}
+                    onScrollToServices={handleScrollToServices}
+                    heroCardFlipRef={heroCardFlipRef}
+                    heroCardVerticalRef={heroCardVerticalRef}
+                    isCurtainComplete={isCurtainComplete}
+                  />
+
+                  <ProgramCardsSection
+                    secondaryColor={activeTrack.secondaryColor}
+                    onExploreTracks={() => handleNavigate('global-hubs')}
+                    heroCardFlipRef={heroCardFlipRef}
+                    heroCardVerticalRef={heroCardVerticalRef}
+                  />
+                </div>
+
+                <KineticWordSection
+                  activeTrackId={activeTrack.id}
+                  secondaryColor={activeTrack.secondaryColor}
+                  onAboutClick={() => handleNavigate('our-story')}
+                />
+
+                <EditorialSplitSection
+                  activeTrackId={activeTrack.id}
+                  onExploreTracks={() => handleNavigate('global-hubs')}
+                />
+
+                <GettingStartedSection
+                  onGetStarted={() => handleNavigate('get-started')}
+                />
+              </main>
+
+              <NextStopAndFooter
+                activeTrack={activeTrack}
+                onExploreNextTrack={handleExploreNextTrack}
+                onSelectTrack={handleSelectTrackById}
+                onNavigate={handleNavigate}
+                onOpenModal={setActiveModal}
+                onLogoColorChange={setLogoColor}
+              />
+            </>
+          )}
+
+          {activePage === 'our-story' && (
+            <OurStoryPage
+              onNavigate={handleNavigate}
+              onSelectTrack={handleSelectTrackById}
+              onOpenModal={setActiveModal}
+            />
+          )}
+
+          {activePage === 'careers' && (
+            <CareersPage
+              onNavigate={handleNavigate}
+              onSelectTrack={handleSelectTrackById}
+              onOpenModal={setActiveModal}
+            />
+          )}
+
+          {activePage === 'faq' && (
+            <FaqPage
+              onNavigate={handleNavigate}
+              onSelectTrack={handleSelectTrackById}
+              onOpenModal={setActiveModal}
+            />
+          )}
+
+          {activePage === 'global-hubs' && (
+            <GlobalHubsPage
+              onNavigate={handleNavigate}
+              onSelectTrack={handleSelectTrackById}
+              onOpenModal={setActiveModal}
+            />
+          )}
+
+          {(activePage === 'contact' || activePage === 'get-started') && (
+            <ContactPage
+              mode={activePage}
+              onNavigate={handleNavigate}
+              onSelectTrack={handleSelectTrackById}
+              onOpenModal={setActiveModal}
+            />
+          )}
         </>
       )}
 
-      {activePage === 'our-story' && (
-        <OurStoryPage
-          onNavigate={handleNavigate}
-          onSelectTrack={handleSelectTrackById}
-          onOpenModal={setActiveModal}
-        />
-      )}
-
-      {activePage === 'careers' && (
-        <CareersPage
-          onNavigate={handleNavigate}
-          onSelectTrack={handleSelectTrackById}
-          onOpenModal={setActiveModal}
-        />
-      )}
-
-      {activePage === 'faq' && (
-        <FaqPage
-          onNavigate={handleNavigate}
-          onSelectTrack={handleSelectTrackById}
-          onOpenModal={setActiveModal}
-        />
-      )}
-
-      {activePage === 'global-hubs' && (
-        <GlobalHubsPage
-          onNavigate={handleNavigate}
-          onSelectTrack={handleSelectTrackById}
-          onOpenModal={setActiveModal}
-        />
-      )}
-
-      {(activePage === 'contact' || activePage === 'get-started') && (
-        <ContactPage
-          mode={activePage}
-          onNavigate={handleNavigate}
-          onSelectTrack={handleSelectTrackById}
-          onOpenModal={setActiveModal}
-        />
-      )}
-
-      <SitePreloader onComplete={() => setIsCurtainComplete(true)} />
+      <SitePreloader
+        onPreparePage={() => setIsPageReady(true)}
+        onComplete={() => {
+          setIsPageReady(true);
+          setIsCurtainComplete(true);
+        }}
+      />
 
       <CurtainTransition
         ref={curtainRef}
