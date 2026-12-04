@@ -12,6 +12,8 @@ interface FaqScrollChatProps {
   onContactClick: () => void;
 }
 
+const MESSAGE_TIMES = ['09:41', '09:42', '09:43', '09:44', '09:45', '09:46'];
+
 function renderAnimatedHeadline(lines: string[]) {
   return lines.map((line, lineIdx) => (
     <span key={lineIdx} className="block">
@@ -33,9 +35,38 @@ function renderAnimatedHeadline(lines: string[]) {
   ));
 }
 
+const DoubleCheckIcon: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <svg
+    aria-hidden="true"
+    width="18"
+    height="12"
+    viewBox="0 0 18 12"
+    fill="none"
+    className={`inline-block shrink-0 ${className}`}
+  >
+    <path
+      d="M1.5 6.3L4.6 9.4L10.8 2.2"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M6.4 6.3L9.5 9.4L16.2 1.8"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
 export const FaqScrollChat: React.FC<FaqScrollChatProps> = ({ onContactClick }) => {
   const sectionRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const pinStageRef = useRef<HTMLDivElement>(null);
+  const feedViewportRef = useRef<HTMLDivElement>(null);
+  const feedListRef = useRef<HTMLUListElement>(null);
   const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
   const [isMuted, setIsMuted] = useState(false);
 
@@ -55,7 +86,10 @@ export const FaqScrollChat: React.FC<FaqScrollChatProps> = ({ onContactClick }) 
     };
   }, []);
 
-  // GSAP ScrollTrigger per-item 4-stage bidirectional chat state machine (naturally scrollable)
+  // Single pinned, strict sequential WhatsApp-style conversation timeline:
+  // - Eliminates empty vertical gaps between messages (compact gap-5 feed).
+  // - Guarantees message N finishes 100% (sent + chime) before typing dots or message N+1 ever starts.
+  // - Rate-limits fast scroll jumps so messages always visibly complete naturally without being skipped.
   useEffect(() => {
     ScrollTrigger.config({
       ignoreMobileResize: true,
@@ -64,28 +98,266 @@ export const FaqScrollChat: React.FC<FaqScrollChatProps> = ({ onContactClick }) 
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const items = itemRefs.current.filter(Boolean) as HTMLLIElement[];
+    const pinStage = pinStageRef.current;
+    const feedViewport = feedViewportRef.current;
+    const feedList = feedListRef.current;
+
+    if (!pinStage || !feedViewport || !feedList || items.length === 0) return;
 
     if (prefersReducedMotion) {
       items.forEach((item) => {
         const fullQ = item.dataset.question || '';
+        const fullA = item.dataset.answer || '';
+        const qRow = item.querySelector('.faq-q-row') as HTMLElement | null;
+        const aRow = item.querySelector('.faq-a-row') as HTMLElement | null;
         const qBlock = item.querySelector('.faq-question-block');
         const qText = item.querySelector('.faq-question-text');
+        const qMeta = item.querySelector('.faq-question-meta');
         const qAvatar = item.querySelector('.faq-question-avatar');
         const aBlock = item.querySelector('.faq-answer-block');
+        const aText = item.querySelector('.faq-answer-text');
+        const aMeta = item.querySelector('.faq-answer-meta');
         const aAvatar = item.querySelector('.faq-answer-avatar');
 
+        if (qRow) qRow.style.display = 'flex';
+        if (aRow) aRow.style.display = 'flex';
+        item.style.display = 'flex';
         item.classList.add('in-view');
         if (qText) qText.textContent = fullQ;
+        if (aText) aText.textContent = fullA;
         qBlock?.classList.add('sent');
+        qMeta?.classList.add('done');
         qAvatar?.classList.add('visible');
-        aBlock?.classList.add('open');
+        aBlock?.classList.add('open', 'sent');
+        aMeta?.classList.add('done');
         aAvatar?.classList.add('visible');
       });
       return;
     }
 
+    const totalItems = items.length;
+    const sentFlags = new Array<boolean>(totalItems).fill(false);
+    const receivedFlags = new Array<boolean>(totalItems).fill(false);
+
+    interface CachedItemNodes {
+      item: HTMLLIElement;
+      fullQuestion: string;
+      fullAnswer: string;
+      qRow: HTMLElement | null;
+      aRow: HTMLElement | null;
+      qBlock: Element | null;
+      qText: Element | null;
+      qCursor: HTMLElement | null;
+      qMeta: Element | null;
+      qAvatar: Element | null;
+      typingBlock: Element | null;
+      aBlock: Element | null;
+      aText: Element | null;
+      aCursor: HTMLElement | null;
+      aMeta: Element | null;
+      aAvatar: Element | null;
+    }
+
+    const cached: CachedItemNodes[] = items.map((item) => ({
+      item,
+      fullQuestion: item.dataset.question || '',
+      fullAnswer: item.dataset.answer || '',
+      qRow: item.querySelector('.faq-q-row'),
+      aRow: item.querySelector('.faq-a-row'),
+      qBlock: item.querySelector('.faq-question-block'),
+      qText: item.querySelector('.faq-question-text'),
+      qCursor: item.querySelector('.faq-question-cursor'),
+      qMeta: item.querySelector('.faq-question-meta'),
+      qAvatar: item.querySelector('.faq-question-avatar'),
+      typingBlock: item.querySelector('.faq-typing-block'),
+      aBlock: item.querySelector('.faq-answer-block'),
+      aText: item.querySelector('.faq-answer-text'),
+      aCursor: item.querySelector('.faq-answer-cursor'),
+      aMeta: item.querySelector('.faq-answer-meta'),
+      aAvatar: item.querySelector('.faq-answer-avatar'),
+    }));
+
+    const setDisplay = (el: HTMLElement | null, val: string) => {
+      if (el && el.style.display !== val) {
+        el.style.display = val;
+      }
+    };
+
+    const setItemHidden = (n: CachedItemNodes, idx: number) => {
+      setDisplay(n.item, 'none');
+      setDisplay(n.qRow, 'none');
+      setDisplay(n.aRow, 'none');
+      n.item.classList.remove('in-view');
+      n.qBlock?.classList.remove('typing', 'sent');
+      n.qAvatar?.classList.remove('visible');
+      n.qMeta?.classList.remove('done');
+      n.typingBlock?.classList.remove('active');
+      setDisplay(n.typingBlock as HTMLElement | null, 'none');
+      setDisplay(n.aBlock as HTMLElement | null, 'none');
+      n.aBlock?.classList.remove('typing', 'open', 'sent');
+      n.aAvatar?.classList.remove('visible');
+      n.aMeta?.classList.remove('done');
+      if (n.qText) n.qText.textContent = '';
+      if (n.aText) n.aText.textContent = '';
+      setDisplay(n.qCursor, 'none');
+      setDisplay(n.aCursor, 'none');
+      sentFlags[idx] = false;
+      receivedFlags[idx] = false;
+    };
+
+    const setItemCompleted = (n: CachedItemNodes) => {
+      setDisplay(n.item, 'flex');
+      setDisplay(n.qRow, 'flex');
+      setDisplay(n.aRow, 'flex');
+      n.item.classList.add('in-view');
+      if (n.qText) n.qText.textContent = n.fullQuestion;
+      if (n.aText) n.aText.textContent = n.fullAnswer;
+      n.qBlock?.classList.remove('typing');
+      n.qBlock?.classList.add('sent');
+      n.qAvatar?.classList.add('visible');
+      n.qMeta?.classList.add('done');
+      setDisplay(n.qCursor, 'none');
+      n.typingBlock?.classList.remove('active');
+      setDisplay(n.typingBlock as HTMLElement | null, 'none');
+      setDisplay(n.aBlock as HTMLElement | null, 'block');
+      n.aBlock?.classList.remove('typing');
+      n.aBlock?.classList.add('open', 'sent');
+      n.aAvatar?.classList.add('visible');
+      n.aMeta?.classList.add('done');
+      setDisplay(n.aCursor, 'none');
+    };
+
+    const renderTimeline = (p: number, dir: number) => {
+      // Reserve brief initial buffer [0..0.015] so first message begins crisply once stage settles
+      const globalPos = Math.min(totalItems, Math.max(0, ((p - 0.015) / 0.965) * totalItems));
+      const activeIdx = Math.min(totalItems - 1, Math.floor(globalPos));
+
+      cached.forEach((n, idx) => {
+        if (idx < activeIdx) {
+          setItemCompleted(n);
+          sentFlags[idx] = true;
+          receivedFlags[idx] = true;
+          return;
+        }
+
+        if (idx > activeIdx) {
+          setItemHidden(n, idx);
+          return;
+        }
+
+        const local = Math.min(1, Math.max(0, globalPos - activeIdx));
+
+        if (local <= 0.005) {
+          setItemHidden(n, idx);
+          return;
+        }
+
+        // Strict sequential lifecycle for card `idx`:
+        // 0.005 .. 0.36  -> Student writes Question letter by letter (bubble grows dynamically)
+        // 0.36  .. 0.50  -> Question finished 100% -> marked Sent (✓✓ + send sound) & Specialist typing dots
+        // 0.50  .. 0.90  -> Specialist writes Answer letter by letter (bubble grows dynamically)
+        // 0.90  .. 1.00  -> Answer finished 100% -> marked Delivered (✓✓ + receive sound) & brief beat
+        setDisplay(n.item, 'flex');
+        setDisplay(n.qRow, 'flex');
+        n.item.classList.add('in-view');
+        n.qAvatar?.classList.add('visible');
+
+        if (local < 0.36) {
+          const qProg = Math.min(1, Math.max(0, (local - 0.005) / 0.355));
+          const chars = Math.max(1, Math.floor(qProg * n.fullQuestion.length));
+          if (n.qText) n.qText.textContent = n.fullQuestion.slice(0, chars);
+
+          n.qBlock?.classList.add('typing');
+          n.qBlock?.classList.remove('sent');
+          setDisplay(n.qCursor, 'inline-block');
+          n.qMeta?.classList.remove('done');
+
+          setDisplay(n.aRow, 'none');
+          n.typingBlock?.classList.remove('active');
+          setDisplay(n.typingBlock as HTMLElement | null, 'none');
+          setDisplay(n.aBlock as HTMLElement | null, 'none');
+          n.aBlock?.classList.remove('typing', 'open', 'sent');
+          n.aAvatar?.classList.remove('visible');
+          n.aMeta?.classList.remove('done');
+          if (n.aText) n.aText.textContent = '';
+          setDisplay(n.aCursor, 'none');
+
+          sentFlags[idx] = false;
+          receivedFlags[idx] = false;
+        } else if (local < 0.50) {
+          if (n.qText) n.qText.textContent = n.fullQuestion;
+          n.qBlock?.classList.remove('typing');
+          n.qBlock?.classList.add('sent');
+          setDisplay(n.qCursor, 'none');
+          n.qMeta?.classList.add('done');
+
+          if (dir >= 0 && !sentFlags[idx]) {
+            sentFlags[idx] = true;
+            faqSoundEngine.playMessengerSend(0.45);
+          }
+
+          setDisplay(n.aRow, 'flex');
+          n.aAvatar?.classList.add('visible');
+          setDisplay(n.typingBlock as HTMLElement | null, 'block');
+          n.typingBlock?.classList.add('active');
+          setDisplay(n.aBlock as HTMLElement | null, 'none');
+          n.aBlock?.classList.remove('typing', 'open', 'sent');
+          n.aMeta?.classList.remove('done');
+          if (n.aText) n.aText.textContent = '';
+          setDisplay(n.aCursor, 'none');
+          receivedFlags[idx] = false;
+        } else {
+          if (n.qText) n.qText.textContent = n.fullQuestion;
+          n.qBlock?.classList.remove('typing');
+          n.qBlock?.classList.add('sent');
+          setDisplay(n.qCursor, 'none');
+          n.qMeta?.classList.add('done');
+          sentFlags[idx] = true;
+
+          setDisplay(n.aRow, 'flex');
+          n.aAvatar?.classList.add('visible');
+          n.typingBlock?.classList.remove('active');
+          setDisplay(n.typingBlock as HTMLElement | null, 'none');
+          setDisplay(n.aBlock as HTMLElement | null, 'block');
+          n.aBlock?.classList.add('open');
+
+          const aProg = Math.min(1, Math.max(0, (local - 0.50) / 0.40));
+          const aChars = Math.max(1, Math.floor(aProg * n.fullAnswer.length));
+          const isAnsDone = aProg >= 1 || aChars >= n.fullAnswer.length;
+
+          if (n.aText) {
+            n.aText.textContent = isAnsDone ? n.fullAnswer : n.fullAnswer.slice(0, aChars);
+          }
+
+          if (isAnsDone) {
+            n.aBlock?.classList.remove('typing');
+            n.aBlock?.classList.add('sent');
+            setDisplay(n.aCursor, 'none');
+            n.aMeta?.classList.add('done');
+
+            if (dir >= 0 && !receivedFlags[idx]) {
+              receivedFlags[idx] = true;
+              faqSoundEngine.playMessengerReceive(0.5);
+            }
+          } else {
+            n.aBlock?.classList.add('typing');
+            n.aBlock?.classList.remove('sent');
+            setDisplay(n.aCursor, 'inline-block');
+            n.aMeta?.classList.remove('done');
+            receivedFlags[idx] = false;
+          }
+        }
+      });
+    };
+
+    // Start with the first question primed cleanly so there is no dead void when entering the stage
+    let targetProgress = 0.025;
+    let displayProgress = 0.025;
+    let currentFeedY = 0;
+
+    renderTimeline(displayProgress, 1);
+
     const ctx = gsap.context(() => {
-      // Staggered character reveal on FAQ heading
       if (headingRef.current) {
         const chars = headingRef.current.querySelectorAll('.faq-title-char');
         if (chars.length > 0) {
@@ -108,155 +380,56 @@ export const FaqScrollChat: React.FC<FaqScrollChatProps> = ({ onContactClick }) 
         }
       }
 
-      // Per-item ScrollTrigger state machine
-      items.forEach((item) => {
-        const fullQuestion = item.dataset.question || '';
-        const qBlock = item.querySelector('.faq-question-block');
-        const qText = item.querySelector('.faq-question-text');
-        const qCursor = item.querySelector('.faq-typing-cursor');
-        const qAvatar = item.querySelector('.faq-question-avatar');
-        const typingBlock = item.querySelector('.faq-typing-block');
-        const aBlock = item.querySelector('.faq-answer-block');
-        const aAvatar = item.querySelector('.faq-answer-avatar');
-
-        let questionTypingPlayed = false;
-        let lastTypingChar = 0;
-        let sentPlayed = false;
-        let coachTypingPlayed = false;
-        let receivedPlayed = false;
-
-        const setCursorVisible = (visible: boolean) => {
-          if (qCursor instanceof HTMLElement) {
-            qCursor.style.display = visible ? 'inline-block' : 'none';
-          }
-        };
-
-        const resetAll = () => {
-          item.classList.remove('in-view');
-          qBlock?.classList.remove('typing', 'sent');
-          qAvatar?.classList.remove('visible');
-          typingBlock?.classList.remove('active');
-          aBlock?.classList.remove('open');
-          aAvatar?.classList.remove('visible');
-          if (qText) qText.textContent = '';
-          setCursorVisible(false);
-
-          questionTypingPlayed = false;
-          lastTypingChar = 0;
-          sentPlayed = false;
-          coachTypingPlayed = false;
-          receivedPlayed = false;
-        };
-
-        const lockFinal = () => {
-          item.classList.add('in-view');
-          if (qText) qText.textContent = fullQuestion;
-          qBlock?.classList.remove('typing');
-          qBlock?.classList.add('sent');
-          qAvatar?.classList.add('visible');
-          setCursorVisible(false);
-          typingBlock?.classList.remove('active');
-          aBlock?.classList.add('open');
-          aAvatar?.classList.add('visible');
-        };
-
-        resetAll();
-
-        ScrollTrigger.create({
-          trigger: item,
-          start: 'top 84%',
-          end: 'top 22%',
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            const c = self.progress;
-
-            if (c < 0.04) {
-              resetAll();
-              return;
-            }
-
-            item.classList.add('in-view');
-            qAvatar?.classList.add('visible');
-
-            if (c < 0.38) {
-              // Stage 1: Question typing
-              qBlock?.classList.remove('sent');
-              qBlock?.classList.add('typing');
-              setCursorVisible(true);
-              typingBlock?.classList.remove('active');
-              aBlock?.classList.remove('open');
-              aAvatar?.classList.remove('visible');
-
-              sentPlayed = false;
-              coachTypingPlayed = false;
-              receivedPlayed = false;
-
-              const progress = Math.min(1, Math.max(0, (c - 0.04) / 0.34));
-              const charCount = Math.max(1, Math.floor(progress * fullQuestion.length));
-              if (qText) qText.textContent = fullQuestion.slice(0, charCount);
-
-              if (self.direction > 0) {
-                if (!questionTypingPlayed) {
-                  questionTypingPlayed = true;
-                  lastTypingChar = charCount;
-                  faqSoundEngine.playMessengerTyping(0.32);
-                } else if (charCount - lastTypingChar >= 10) {
-                  lastTypingChar = charCount;
-                  faqSoundEngine.playMessengerTyping(0.24);
-                }
-              } else {
-                lastTypingChar = charCount;
-              }
-            } else if (c < 0.64) {
-              // Stage 2 & 3: Question sent, coach typing indicator active
-              if (qText) qText.textContent = fullQuestion;
-              qBlock?.classList.remove('typing');
-              qBlock?.classList.add('sent');
-              setCursorVisible(false);
-
-              typingBlock?.classList.add('active');
-              aBlock?.classList.remove('open');
-              aAvatar?.classList.remove('visible');
-              receivedPlayed = false;
-
-              if (self.direction > 0) {
-                if (!sentPlayed) {
-                  sentPlayed = true;
-                  faqSoundEngine.playMessengerSend(0.45);
-                }
-                if (!coachTypingPlayed) {
-                  coachTypingPlayed = true;
-                  faqSoundEngine.playMessengerTyping(0.35);
-                }
-              }
-            } else {
-              // Stage 4: Answer revealed
-              if (qText) qText.textContent = fullQuestion;
-              qBlock?.classList.remove('typing');
-              qBlock?.classList.add('sent');
-              setCursorVisible(false);
-
-              typingBlock?.classList.remove('active');
-              aBlock?.classList.add('open');
-              aAvatar?.classList.add('visible');
-
-              if (self.direction > 0) {
-                if (!sentPlayed) {
-                  sentPlayed = true;
-                }
-                if (!receivedPlayed) {
-                  receivedPlayed = true;
-                  faqSoundEngine.playMessengerReceive(0.5);
-                }
-              }
-            }
-          },
-          onLeave: lockFinal,
-          onLeaveBack: resetAll,
-        });
+      ScrollTrigger.create({
+        trigger: pinStage,
+        start: 'top top',
+        end: () => `+=${totalItems * 820}`,
+        pin: true,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          faqSoundEngine.unlock();
+          targetProgress = Math.max(0.02, self.progress);
+        },
+        onLeave: () => {
+          targetProgress = 1;
+        },
+        onLeaveBack: () => {
+          targetProgress = 0.02;
+        },
       });
 
+      // Continuous RAF tick: advances displayProgress at a rate-limited conversational pace
+      // so fast mouse-wheel flicks never jump/skip half-written messages or overlap Q & A cards,
+      // and smoothly translates the thread upwards so the active bubble stays centered & clear of the header.
+      const onTick = (_time: number, deltaMs: number) => {
+        const dt = Math.min(0.05, deltaMs / 1000);
+        const diff = targetProgress - displayProgress;
+
+        if (Math.abs(diff) > 0.0002) {
+          // Cap max progression speed (~0.24 progress/sec -> ~0.7s minimum per full Q&A if fast-scrolled)
+          // while tracking slow scrolling 1:1 with zero lag.
+          const maxStep = (diff > 0 ? 0.24 : 0.36) * dt;
+          const step = Math.abs(diff) <= maxStep ? diff : Math.sign(diff) * maxStep;
+          displayProgress += step;
+          renderTimeline(displayProgress, diff >= 0 ? 1 : -1);
+        }
+
+        // Keep newest conversation bubble comfortably framed inside the viewport without gaps
+        const maxScrollUp = Math.max(0, feedList.scrollHeight - feedViewport.clientHeight + 12);
+        const targetY = -maxScrollUp;
+        if (Math.abs(targetY - currentFeedY) > 0.4) {
+          currentFeedY += (targetY - currentFeedY) * Math.min(1, dt * 10);
+          feedList.style.transform = `translate3d(0, ${currentFeedY.toFixed(1)}px, 0)`;
+        }
+      };
+
+      gsap.ticker.add(onTick);
       requestAnimationFrame(() => ScrollTrigger.refresh());
+
+      return () => {
+        gsap.ticker.remove(onTick);
+      };
     }, sectionRef);
 
     return () => ctx.revert();
@@ -274,7 +447,7 @@ export const FaqScrollChat: React.FC<FaqScrollChatProps> = ({ onContactClick }) 
   return (
     <section
       ref={sectionRef}
-      className="relative bg-[#44678a] pt-28 sm:pt-32 pb-28 sm:pb-24 px-5 sm:px-10 overflow-x-clip"
+      className="relative bg-[#44678a] pt-24 sm:pt-28 pb-16 sm:pb-20 overflow-x-clip"
       aria-labelledby="faq-heading"
     >
       {/* Full-bleed Fixed Torn-Paper Main Background */}
@@ -284,112 +457,138 @@ export const FaqScrollChat: React.FC<FaqScrollChatProps> = ({ onContactClick }) 
         style={{ backgroundImage: 'url(/assets/img/faq-torn-paper-bg.jpg)' }}
       />
 
-      {/* Naturally Scrollable Conversation Stream */}
-      <div className="relative z-10 mx-auto max-w-3xl">
-        {/* Intro Hero Block */}
-        <header className="min-h-[38dvh] sm:min-h-[44dvh] py-10 sm:py-12 mb-4 flex flex-col items-center justify-center text-center">
+      {/* Compact Headline Intro Directly Above Pinned Conversation Stage */}
+      <div className="relative z-10 mx-auto max-w-4xl px-4 sm:px-8">
+        <header className="pt-2 pb-2 sm:pb-4 -mb-10 sm:-mb-12 flex flex-col items-center justify-center text-center">
           <h1
             ref={headingRef}
             id="faq-heading"
             className="font-black uppercase text-[#037D43] leading-[0.84] tracking-[-0.02em] select-none"
             style={{
               fontFamily: 'var(--font-display)',
-              fontSize: 'clamp(3.5rem, 10.5vw, 7.75rem)',
+              fontSize: 'clamp(3.25rem, 10vw, 7.25rem)',
             }}
           >
             {renderAnimatedHeadline(['MOST COMMON', 'QUESTIONS'])}
           </h1>
 
-          <p className="mt-6 max-w-md text-sm sm:text-base font-semibold text-[#02351C]/80 leading-relaxed">
-            Scroll down slowly to follow the conversation, and scroll back up to watch it rewind.
+          <p className="mt-3 max-w-md text-sm sm:text-base font-semibold text-[#02351C]/80 leading-relaxed">
+            Scroll down steadily as each question and reply unfolds message by message.
           </p>
         </header>
+      </div>
 
-        {/* Scrollable Two-Sided Chat Thread */}
-        <ul className="mt-2 pl-2 pr-2 sm:pl-4 sm:pr-4 flex flex-col gap-6 sm:gap-8">
-          {FAQ_ITEMS.map((item, idx) => (
-            <li
-              key={item.id}
-              ref={(el) => {
-                itemRefs.current[idx] = el;
-              }}
-              data-question={item.question}
-              className="faq-chat-item py-5 sm:py-7 flex flex-col justify-center gap-5 sm:gap-7"
-            >
-              {/* Left-Aligned Question Bubble (Yellow + Circular Man Avatar) */}
-              <div className="mr-auto max-w-[92%] sm:max-w-[82%] relative">
-                <div className="faq-question-block relative bg-[#F7F15C] text-[#02351C] rounded-[24px] sm:rounded-[28px] border-[3px] border-[#FFFFFF] px-6 py-4 sm:px-8 sm:py-5">
-                  <p className="relative text-sm sm:text-base lg:text-[17px] font-bold leading-snug pl-4 sm:pl-5">
-                    <span aria-hidden="true" className="invisible select-none">
-                      {item.question}
-                    </span>
-                    <span className="absolute inset-0 pl-4 sm:pl-5">
-                      <span className="faq-question-text" />
-                      <span className="faq-typing-cursor" aria-hidden="true">
-                        |
-                      </span>
-                    </span>
-                  </p>
-
-                  {/* Circular Man Avatar Badge (Bottom-Left) */}
-                  <div className="faq-question-avatar faq-avatar-badge absolute -left-3 sm:-left-5 -bottom-4 sm:-bottom-5 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#037D43] border-[3px] border-[#FFFFFF] shadow-lg overflow-hidden">
-                    <img
-                      src="/assets/img/faq-man.png"
-                      alt="Student asking"
-                      className="w-full h-full object-cover object-[58%_24%] scale-[1.35]"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Right-Aligned Typing Indicator & Answer Bubble (Lime + Circular Woman Avatar) */}
-              <div className="relative flex flex-col ml-auto w-full items-end">
-                {/* Bouncing Typing Pill (overlaid at top-right so toggling never shifts layout height) */}
-                <div
-                  aria-hidden="true"
-                  className="faq-typing-block absolute top-0 right-0 z-10 bg-[#85C431] rounded-[20px] sm:rounded-[24px] border-[3px] border-[#FFFFFF] px-4 py-2.5 shadow-md pointer-events-none"
+      {/* Pinned WhatsApp-Style Chat Viewport (zero empty gaps, sequential lock, auto-gliding feed) */}
+      <div
+        ref={pinStageRef}
+        className="relative z-10 w-full h-[100dvh] flex flex-col pt-20 sm:pt-24 pb-6 sm:pb-8"
+      >
+        <div
+          ref={feedViewportRef}
+          className="relative mx-auto w-full max-w-4xl flex-1 min-h-0 overflow-hidden px-4 sm:px-8"
+          style={{
+            maskImage:
+              'linear-gradient(to bottom, transparent 0%, black 7%, black 96%, transparent 100%)',
+            WebkitMaskImage:
+              'linear-gradient(to bottom, transparent 0%, black 7%, black 96%, transparent 100%)',
+          }}
+        >
+          <ul
+            ref={feedListRef}
+            className="flex flex-col gap-5 sm:gap-6 pt-4 pb-6 will-change-transform"
+          >
+            {FAQ_ITEMS.map((item, idx) => {
+              const stamp = MESSAGE_TIMES[idx % MESSAGE_TIMES.length];
+              return (
+                <li
+                  key={item.id}
+                  ref={(el) => {
+                    itemRefs.current[idx] = el;
+                  }}
+                  data-question={item.question}
+                  data-answer={item.answer}
+                  className="faq-chat-item flex flex-col gap-3.5 sm:gap-4"
                 >
-                  <div className="flex items-center gap-[5px] px-1.5 py-1">
-                    <span className="faq-dot" style={{ animationDelay: '0s' }} />
-                    <span className="faq-dot" style={{ animationDelay: '0.18s' }} />
-                    <span className="faq-dot" style={{ animationDelay: '0.36s' }} />
-                  </div>
-                </div>
+                  {/* Left-Aligned Student Question Row */}
+                  <div className="faq-q-row flex items-end justify-start gap-3 sm:gap-5 w-full">
+                    <div className="faq-question-avatar faq-avatar-badge w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#037D43] border-[3px] border-[#FFFFFF] shadow-lg overflow-hidden shrink-0">
+                      <img
+                        src="/assets/img/faq-man.png"
+                        alt="Student asking"
+                        className="w-full h-full object-cover object-[56%_18%] scale-[1.12]"
+                      />
+                    </div>
 
-                {/* Answer Bubble */}
-                <div className="faq-answer-block relative max-w-[92%] sm:max-w-[82%]">
-                  <div className="bg-[#85C431] text-[#02351C] rounded-[24px] sm:rounded-[28px] border-[3px] border-[#FFFFFF] px-6 py-4 sm:px-8 sm:py-5 shadow-xl">
-                    <span className="inline-block text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#02351C]/75 mb-1.5">
-                      {item.category}
-                    </span>
-                    <p className="text-sm sm:text-base lg:text-[17px] font-bold leading-snug pr-4 sm:pr-5">
-                      {item.answer}
-                    </p>
+                    <div className="faq-question-block relative w-fit max-w-[calc(100%-5rem)] sm:max-w-[74%] bg-[#F7F15C] text-[#02351C] rounded-[22px] sm:rounded-[26px] rounded-bl-[6px] border-[3px] border-[#FFFFFF] px-5 py-3.5 sm:px-6 sm:py-4">
+                      <p className="text-sm sm:text-base lg:text-[17px] font-bold leading-snug break-words">
+                        <span className="faq-question-text" />
+                        <span className="faq-typing-cursor faq-question-cursor" aria-hidden="true">
+                          |
+                        </span>
+                      </p>
+
+                      <div className="faq-question-meta faq-msg-meta mt-1.5 flex items-center justify-end gap-1.5 text-[11px] font-bold text-[#02351C]/65">
+                        <span>{stamp}</span>
+                        <DoubleCheckIcon className="faq-msg-checks" />
+                      </div>
+                    </div>
                   </div>
 
-                  {/* Circular Woman Avatar Badge (Bottom-Right) */}
-                  <div className="faq-answer-avatar faq-avatar-badge absolute -right-3 sm:-right-5 -bottom-4 sm:-bottom-5 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#85C431] border-[3px] border-[#FFFFFF] shadow-lg overflow-hidden">
-                    <img
-                      src="/assets/img/faq-woman.png"
-                      alt="YadaLearn specialist"
-                      className="w-full h-full object-cover object-top scale-110"
-                    />
-                  </div>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
+                  {/* Right-Aligned Specialist Answer Row */}
+                  <div className="faq-a-row flex items-end justify-end gap-3 sm:gap-5 w-full min-h-[4.5rem]">
+                    <div className="relative flex justify-end items-end flex-1 min-w-0">
+                      {/* Bouncing Typing Dots Before Answer Begins */}
+                      <div
+                        aria-hidden="true"
+                        className="faq-typing-block bg-[#85C431] rounded-[20px] sm:rounded-[24px] rounded-br-[6px] border-[3px] border-[#FFFFFF] px-4 py-3 shadow-md pointer-events-none"
+                      >
+                        <div className="flex items-center gap-[6px] px-1.5 py-1">
+                          <span className="faq-dot" style={{ animationDelay: '0s' }} />
+                          <span className="faq-dot" style={{ animationDelay: '0.18s' }} />
+                          <span className="faq-dot" style={{ animationDelay: '0.36s' }} />
+                        </div>
+                      </div>
 
-        {/* Bottom Contact CTA */}
-        <div className="mt-8 mb-6 flex flex-col items-center text-center gap-5">
-          <p className="text-base sm:text-lg font-bold text-[#02351C]/90">
-            Still have a question for our team?
-          </p>
-          <ScallopedButton variant="cta-blue" scrollReveal={false} onClick={onContactClick}>
-            Contact us
-          </ScallopedButton>
+                      {/* Dynamically Growing Answer Bubble */}
+                      <div className="faq-answer-block relative w-fit max-w-full sm:max-w-[82%] bg-[#85C431] text-[#02351C] rounded-[22px] sm:rounded-[26px] rounded-br-[6px] border-[3px] border-[#FFFFFF] px-5 py-3.5 sm:px-6 sm:py-4 shadow-xl">
+                        <p className="text-sm sm:text-base lg:text-[17px] font-bold leading-snug break-words">
+                          <span className="faq-answer-text" />
+                          <span className="faq-typing-cursor faq-answer-cursor" aria-hidden="true">
+                            |
+                          </span>
+                        </p>
+
+                        <div className="faq-answer-meta faq-msg-meta mt-1.5 flex items-center justify-end gap-1.5 text-[11px] font-bold text-[#02351C]/70">
+                          <span>{stamp}</span>
+                          <DoubleCheckIcon className="faq-msg-checks" />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Large, Clear Circular Woman Avatar Badge */}
+                    <div className="faq-answer-avatar faq-avatar-badge w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#85C431] border-[3px] border-[#FFFFFF] shadow-lg overflow-hidden shrink-0">
+                      <img
+                        src="/assets/img/faq-woman.png"
+                        alt="YadaLearn specialist"
+                        className="w-full h-full object-cover object-top scale-105"
+                      />
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </div>
+      </div>
+
+      {/* Bottom Contact CTA After Conversation Completes */}
+      <div className="relative z-10 mx-auto max-w-4xl px-4 sm:px-8 mt-6 mb-4 flex flex-col items-center text-center gap-5">
+        <p className="text-base sm:text-lg font-bold text-[#02351C]/90">
+          Still have a question for our team?
+        </p>
+        <ScallopedButton variant="cta-blue" scrollReveal={false} onClick={onContactClick}>
+          Contact us
+        </ScallopedButton>
       </div>
 
       {/* Floating Sound Toggle Pill */}
@@ -397,8 +596,8 @@ export const FaqScrollChat: React.FC<FaqScrollChatProps> = ({ onContactClick }) 
         type="button"
         onClick={handleToggleSound}
         aria-pressed={!isMuted}
-        aria-label={isMuted ? 'Unmute Messenger typing sounds' : 'Mute Messenger typing sounds'}
-        title={isMuted ? 'Typing Sound: Off' : 'Typing Sound: On'}
+        aria-label={isMuted ? 'Unmute message sounds' : 'Mute message sounds'}
+        title={isMuted ? 'Sound: Off' : 'Sound: On'}
         className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-[#037D43]/95 hover:bg-[#037D43] text-[#F4F4F2] border-2 border-[#F4F4F2]/90 px-3.5 py-2 shadow-lg backdrop-blur-sm transition-transform hover:scale-105 cursor-pointer"
       >
         {isMuted ? (
