@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ProgramTrack } from '../data/yadalearnData';
+import { PROGRAM_TRACKS, ProgramTrack } from '../data/yadalearnData';
 import { BrandMark } from './BrandMark';
 import { LottieAnimation, LottiePatternMask } from './LottieAnimation';
 import {
@@ -46,32 +46,32 @@ const FooterPeekCharacter: React.FC<{ activeTrackId: ProgramTrack['id'] }> = ({ 
   const peekConfig = (() => {
     switch (activeTrackId) {
       case 'languages':
-        // Next stop: IGCSE
+        // Next stop: Institutions
         return {
           kind: 'igcse' as const,
           width: isMobile ? '14.9375rem' : '22.0625rem',
           x: isMobile ? '50%' : '18.125rem',
           y: '-1rem',
         };
-      case 'igcse':
-        // Next stop: Aoede
+      case 'institutions':
+        // Next stop: Study Buddy
         return {
           kind: 'aoede' as const,
           width: isMobile ? '20.005rem' : '36.9375rem',
           x: isMobile ? '50%' : '52.9375rem',
           y: '0rem',
         };
-      case 'aoede':
-        // Next stop: Family Hub
+      case 'study-buddy':
+        // Next stop: Family
         return {
           kind: 'hub' as const,
           width: isMobile ? '11.128rem' : '29rem',
           x: isMobile ? '50%' : '12rem',
           y: isMobile ? '-3rem' : '-20rem',
         };
-      case 'hub':
+      case 'family':
       default:
-        // Next stop: Languages
+        // Next stop: Live Classes
         return {
           kind: 'languages' as const,
           width: isMobile ? '18.672rem' : '36.4375rem',
@@ -271,47 +271,22 @@ export const NextStopAndFooter: React.FC<NextStopAndFooterProps> = ({
             {/* Columns 1 & 2 Navigation Links */}
             <div className="flex gap-10 lg:gap-20">
               <ul className="flex flex-col gap-2">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelectTrack('languages');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="text-body link-hover text-black"
-                  >
-                    Languages
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelectTrack('igcse');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="text-body link-hover text-black"
-                  >
-                    IGCSE Subjects
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelectTrack('aoede');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="text-body link-hover text-black"
-                  >
-                    Aoede AI Buddy
-                  </button>
-                </li>
+                {PROGRAM_TRACKS.map((track) => (
+                  <li key={track.id}>
+                    <button
+                      type="button"
+                      onClick={() => onSelectTrack(track.id)}
+                      className="text-body link-hover text-black text-left"
+                    >
+                      {track.title}
+                    </button>
+                  </li>
+                ))}
                 <li>
                   <button
                     type="button"
                     onClick={() => onNavigate('global-hubs')}
-                    className="text-body link-hover text-black"
+                    className="text-body link-hover text-black text-left"
                   >
                     Global Hubs
                   </button>
@@ -423,7 +398,7 @@ export const NextStopAndFooter: React.FC<NextStopAndFooterProps> = ({
                 onClick={() => onNavigate('faq')}
                 className="text-small text-black underline cursor-pointer hover:text-[#2668fd]"
               >
-                Parent QR Access Guide
+                Family &amp; Institution Guide
               </button>
               <button
                 type="button"

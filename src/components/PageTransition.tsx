@@ -1,7 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 
-export type PageRoute = 'home' | 'our-story' | 'careers' | 'faq' | 'global-hubs' | 'contact' | 'get-started';
+export type PageRoute =
+  | 'home'
+  | 'our-story'
+  | 'careers'
+  | 'faq'
+  | 'global-hubs'
+  | 'contact'
+  | 'get-started';
 
 interface PageTransitionProps {
   transitionKey: number;

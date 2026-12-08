@@ -1,5 +1,5 @@
 import React from 'react';
-import { ProgramTrack } from '../data/yadalearnData';
+import { PROGRAM_TRACKS, ProgramTrack } from '../data/yadalearnData';
 import { BrandMark } from './BrandMark';
 import { RoundIconButton, ScallopedButton } from './ScallopedButton';
 import { PageRoute } from './PageTransition';
@@ -30,38 +30,22 @@ export const SiteFooterCard: React.FC<SiteFooterCardProps> = ({
         <div className="flex flex-col lg:flex-row justify-between px-5 lg:px-[3.125rem] gap-8">
           <div className="flex gap-10 lg:gap-20">
             <ul className="flex flex-col gap-2">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onSelectTrack('languages')}
-                  className="text-body link-hover text-black"
-                >
-                  Languages
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onSelectTrack('igcse')}
-                  className="text-body link-hover text-black"
-                >
-                  IGCSE Subjects
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onSelectTrack('aoede')}
-                  className="text-body link-hover text-black"
-                >
-                  Aoede AI Bestie
-                </button>
-              </li>
+              {PROGRAM_TRACKS.map((track) => (
+                <li key={track.id}>
+                  <button
+                    type="button"
+                    onClick={() => onSelectTrack(track.id)}
+                    className="text-body link-hover text-black text-left"
+                  >
+                    {track.title}
+                  </button>
+                </li>
+              ))}
               <li>
                 <button
                   type="button"
                   onClick={() => onNavigate('global-hubs')}
-                  className="text-body link-hover text-black"
+                  className="text-body link-hover text-black text-left"
                 >
                   Global Hubs
                 </button>
@@ -154,7 +138,7 @@ export const SiteFooterCard: React.FC<SiteFooterCardProps> = ({
               onClick={() => onNavigate('faq')}
               className="text-small text-black underline cursor-pointer hover:text-[#2668fd]"
             >
-              Parent QR Access Guide
+              Family &amp; Institution Guide
             </button>
             <button
               type="button"

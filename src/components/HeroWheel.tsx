@@ -823,7 +823,6 @@ export const HeroWheel: React.FC<HeroWheelProps> = ({
   const controlsWrapRef = useRef<HTMLDivElement>(null);
 
   const cardTitleRef = useRef<HTMLHeadingElement>(null);
-  const cardTagRef = useRef<HTMLSpanElement>(null);
   const cardDescRef = useRef<HTMLParagraphElement>(null);
   const cardBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -916,7 +915,6 @@ export const HeroWheel: React.FC<HeroWheelProps> = ({
       const dir = Math.sign(delta);
       const targets = [
         cardTitleRef.current,
-        cardTagRef.current,
         cardDescRef.current,
         cardBtnRef.current,
       ].filter(Boolean);
@@ -1128,10 +1126,6 @@ export const HeroWheel: React.FC<HeroWheelProps> = ({
                   {activeTrack.title}
                 </h1>
 
-                <span ref={cardTagRef} className="tag-inverse">
-                  {activeTrack.tag}
-                </span>
-
                 <p ref={cardDescRef} className="text-body text-white max-w-[27ch]">
                   {activeTrack.summary}
                 </p>
@@ -1141,7 +1135,7 @@ export const HeroWheel: React.FC<HeroWheelProps> = ({
                     ref={cardBtnRef}
                     type="button"
                     onClick={onScrollToServices}
-                    aria-label="Scroll to YadaLearn core features"
+                    aria-label="Scroll to see how this program works"
                     className="btn-round w-[3.125rem] h-[3.125rem] !bg-transparent border-2 border-white flex items-center justify-center hover:scale-110 transition-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                   >
                     <OrganicChevronIcon className="w-3 h-auto" fill="#ffffff" />

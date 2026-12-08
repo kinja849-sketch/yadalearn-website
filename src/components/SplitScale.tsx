@@ -43,7 +43,7 @@ export const SplitScale: React.FC<SplitScaleProps> = ({
 
       gsap.set(unitNodes, { transformOrigin: 'bottom center', scaleY: 0, y: '15%' });
 
-      ScrollTrigger.create({
+      const st = ScrollTrigger.create({
         trigger: el,
         start: 'top 92%',
         end: 'bottom top',
@@ -102,6 +102,10 @@ export const SplitScale: React.FC<SplitScaleProps> = ({
           });
         },
       });
+
+      if (st.isActive || el.getBoundingClientRect().top < window.innerHeight * 0.92) {
+        gsap.set(unitNodes, { scaleY: 1, y: 0 });
+      }
     }, containerRef);
 
     return () => ctx.revert();

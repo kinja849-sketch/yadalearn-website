@@ -19,7 +19,7 @@ interface HeaderProps {
 
 const ABOUT_MENU_ITEMS: { label: string; page?: PageRoute; modal?: ModalKind; preview: string }[] = [
   { label: 'Our Story', page: 'our-story', preview: GENERATED_IMAGES.storyNav },
-  { label: 'Careers', page: 'careers', preview: GENERATED_IMAGES.igcseTrack },
+  { label: 'Careers', page: 'careers', preview: GENERATED_IMAGES.institutionsTrack },
   { label: 'FAQ', page: 'faq', preview: GENERATED_IMAGES.faqNav },
   { label: 'Contact', page: 'contact', preview: GENERATED_IMAGES.contactNav },
 ];
@@ -203,22 +203,20 @@ export const Header: React.FC<HeaderProps> = ({
                     type="button"
                     onMouseEnter={() => setHoveredIndex(idx)}
                     onClick={() => {
-                      onSelectTrack(track.id);
                       setOpenMenu(null);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                      onSelectTrack(track.id);
                     }}
                     className="flex items-center height-nav-item group cursor-pointer text-left"
                   >
                     <span
                       className={`nav-item transition-colors ${
-                        activeTrack.id === track.id
+                        activePage === 'home' && activeTrack.id === track.id
                           ? 'text-[#2668fd]'
                           : 'text-[#fd4401] group-hover:text-[#2668fd]'
                       }`}
                     >
                       {track.title}
                     </span>
-                    <span className="ml-4 tag">{track.tag}</span>
                   </button>
                 </div>
               ))}
@@ -380,14 +378,12 @@ export const Header: React.FC<HeaderProps> = ({
                 key={track.id}
                 type="button"
                 onClick={() => {
-                  onSelectTrack(track.id);
                   setMobileMenuOpen(false);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  onSelectTrack(track.id);
                 }}
                 className="flex items-center justify-between text-left py-1.5"
               >
                 <span className="font-bold text-lg text-[#111111]">{track.title}</span>
-                <span className="tag text-xs">{track.tag}</span>
               </button>
             ))}
             <hr className="border-black/10 my-1" />

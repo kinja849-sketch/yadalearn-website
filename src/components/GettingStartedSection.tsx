@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { GETTING_STARTED_STEPS } from '../data/yadalearnData';
+import { GETTING_STARTED_STEPS, GettingStartedStep } from '../data/yadalearnData';
 import { ScallopedButton } from './ScallopedButton';
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface GettingStartedSectionProps {
+  steps?: GettingStartedStep[];
   onGetStarted: () => void;
 }
 
@@ -155,6 +156,7 @@ const StepFaceSvg: React.FC<{ index: number }> = ({ index }) => {
 };
 
 export const GettingStartedSection: React.FC<GettingStartedSectionProps> = ({
+  steps = GETTING_STARTED_STEPS,
   onGetStarted,
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -256,7 +258,7 @@ export const GettingStartedSection: React.FC<GettingStartedSectionProps> = ({
 
         <div className="flex items-center justify-start">
           <div className="flex flex-col items-start">
-            {GETTING_STARTED_STEPS.map((step, idx) => (
+            {steps.map((step, idx) => (
               <div
                 key={step.id}
                 className="program-step flex justify-start items-center mb-[5.0625rem] last:mb-0"

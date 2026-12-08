@@ -10,6 +10,8 @@ gsap.registerPlugin(ScrollTrigger);
 
 interface EditorialSplitSectionProps {
   activeTrackId?: ProgramTrack['id'];
+  editorialLines?: string[];
+  editorialSummary?: string;
   onExploreTracks: () => void;
 }
 
@@ -344,6 +346,8 @@ const BigSceneIllustration: React.FC = () => {
 
 export const EditorialSplitSection: React.FC<EditorialSplitSectionProps> = ({
   activeTrackId = 'languages',
+  editorialLines = ['Every', 'Session', 'Hits', 'Different'],
+  editorialSummary = 'YadaLearn connects teachers, students, institutions, and parents in one live ecosystem. Real educators run classes for languages and IGCSEs, Study Buddy keeps concepts locked in before and after class, and fam always stays plugged in.',
   onExploreTracks,
 }) => {
   const titleBoxRef = useRef<HTMLDivElement>(null);
@@ -472,9 +476,10 @@ export const EditorialSplitSection: React.FC<EditorialSplitSectionProps> = ({
             className="relative cursor-pointer select-none"
           >
             <SplitScale
+              key={activeTrackId}
               as="h2"
               mode="lines"
-              lines={['Every', 'Session', 'Hits', 'Different']}
+              lines={editorialLines}
               className="title-1 text-[#fd4401]"
             />
 
@@ -569,9 +574,7 @@ export const EditorialSplitSection: React.FC<EditorialSplitSectionProps> = ({
         <div className="col-start-1 col-span-12 lg:col-start-9 lg:col-span-3 self-center">
           <div className="flex flex-col items-start justify-center relative">
             <p className="text-body mb-10 text-[#111111]">
-              YadaLearn helps you level up in languages and IGCSEs without the burnout. Real
-              teachers host live video classes, Aoede keeps you moving with voice and text study
-              help anytime, and parents stay in the loop with one quick QR scan.
+              {editorialSummary}
             </p>
             <ScallopedButton variant="cta-blue" onClick={onExploreTracks}>
               Global Hubs

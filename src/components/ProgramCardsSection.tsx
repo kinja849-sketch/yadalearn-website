@@ -1,13 +1,14 @@
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { PILLAR_CARDS, PillarCard } from '../data/yadalearnData';
+import { PILLAR_CARDS, PillarCard, ProgramTrack } from '../data/yadalearnData';
 import { LottieAnimation } from './LottieAnimation';
 import { FloatingCloudShape } from './ScallopedButton';
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface ProgramCardsSectionProps {
+  pillarCards?: PillarCard[];
   secondaryColor?: string;
   onExploreTracks: () => void;
   heroCardFlipRef: React.RefObject<HTMLDivElement | null>;
@@ -60,6 +61,7 @@ const PillarIcon: React.FC<{ iconKey: PillarCard['iconKey'] }> = ({ iconKey }) =
  * - Clean scroll peel without extra nav bars
  */
 export const ProgramCardsSection: React.FC<ProgramCardsSectionProps> = ({
+  pillarCards = PILLAR_CARDS,
   secondaryColor = '#fff2b7',
   onExploreTracks,
   heroCardFlipRef,
@@ -361,13 +363,13 @@ export const ProgramCardsSection: React.FC<ProgramCardsSectionProps> = ({
           ref={deckFlipRef}
           className="relative w-full h-screen backface-hidden overflow-hidden flex items-center justify-center will-change-transform"
         >
-          {PILLAR_CARDS.map((card, idx) => (
+          {pillarCards.map((card, idx) => (
             <div
-              key={card.id}
+              key={idx}
               ref={(el) => {
                 cardMoveRefs.current[idx] = el;
               }}
-              style={{ zIndex: PILLAR_CARDS.length - idx }}
+              style={{ zIndex: pillarCards.length - idx }}
               className="w-full h-screen flex items-center justify-center absolute top-0 left-0 backface-hidden will-change-transform pointer-events-none"
             >
               <div

@@ -10,6 +10,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 interface KineticWordSectionProps {
   activeTrackId?: ProgramTrack['id'];
+  missionLines?: [string, string];
   secondaryColor?: string;
   onAboutClick: () => void;
 }
@@ -54,37 +55,37 @@ const KINETIC_SETS: Record<ProgramTrack['id'], { words: { letters: KineticLetter
       },
     ],
   },
-  igcse: {
+  institutions: {
     words: [
       {
         letters: [
-          { string: 's', x: -0.22, y: 0.09, angle: 27, index: 0, weight: 0.9 },
-          { string: 't', x: -0.12, y: -0.14, angle: -14, index: 2, weight: 1.1 },
-          { string: 'u', x: 0.04, y: 0.12, angle: 13, index: 1, weight: 0.8 },
-          { string: 'd', x: -0.08, y: -0.1, angle: -34, index: 3, weight: 1.2 },
-          { string: 'y', x: 0.1, y: 0.14, angle: 21, index: 4, weight: 0.85 },
+          { string: 'b', x: -0.18, y: 0.08, angle: 22, index: 0, weight: 0.9 },
+          { string: 'u', x: -0.08, y: -0.14, angle: -14, index: 2, weight: 1.1 },
+          { string: 'i', x: 0.06, y: 0.1, angle: 12, index: 1, weight: 0.8 },
+          { string: 'l', x: -0.06, y: -0.1, angle: -24, index: 3, weight: 1.15 },
+          { string: 'd', x: 0.1, y: 0.12, angle: 18, index: 4, weight: 0.85 },
         ],
       },
       {
         letters: [
-          { string: 's', x: 0, y: 0, angle: -18, index: 0, weight: 0.9 },
-          { string: 'o', x: 0, y: -0.22, angle: 0, index: 2, weight: 1.2 },
-          { string: 'l', x: 0, y: 0.13, angle: 16, index: 1, weight: 0.8 },
-          { string: 'v', x: 0, y: -0.09, angle: -27, index: 3, weight: 1.1 },
-          { string: 'e', x: -0.09, y: 0.09, angle: 20, index: 4, weight: 0.8 },
+          { string: 'u', x: -0.12, y: 0.04, angle: -16, index: 0, weight: 0.9 },
+          { string: 'n', x: 0, y: -0.2, angle: 14, index: 2, weight: 1.15 },
+          { string: 'i', x: 0.04, y: 0.12, angle: -10, index: 1, weight: 0.8 },
+          { string: 't', x: 0, y: -0.09, angle: 24, index: 3, weight: 1.05 },
+          { string: 'e', x: -0.09, y: 0.09, angle: -20, index: 4, weight: 0.8 },
         ],
       },
       {
         letters: [
-          { string: 'p', x: -0.18, y: 0.09, angle: 27, index: 0, weight: 1.0 },
-          { string: 'a', x: -0.1, y: -0.22, angle: 0, index: 2, weight: 1.2 },
-          { string: 's', x: 0.08, y: 0.07, angle: -25, index: 1, weight: 0.9 },
-          { string: 's', x: -0.12, y: 0.04, angle: 21, index: 3, weight: 0.8 },
+          { string: 'g', x: 0, y: 0, angle: 16, index: 0, weight: 1.0 },
+          { string: 'r', x: 0.3, y: 0.04, angle: -64, index: 2, weight: 0.85 },
+          { string: 'o', x: 0, y: -0.26, angle: 0, index: 1, weight: 1.2 },
+          { string: 'w', x: -0.09, y: 0.13, angle: -16, index: 3, weight: 0.9 },
         ],
       },
     ],
   },
-  aoede: {
+  'study-buddy': {
     words: [
       {
         letters: [
@@ -111,7 +112,7 @@ const KINETIC_SETS: Record<ProgramTrack['id'], { words: { letters: KineticLetter
       },
     ],
   },
-  hub: {
+  family: {
     words: [
       {
         letters: [
@@ -123,10 +124,10 @@ const KINETIC_SETS: Record<ProgramTrack['id'], { words: { letters: KineticLetter
       },
       {
         letters: [
-          { string: 'p', x: 0, y: 0.1, angle: -18, index: 0, weight: 0.9 },
-          { string: 'l', x: 0.14, y: -0.04, angle: 13, index: 2, weight: 1.1 },
-          { string: 'a', x: 0, y: 0.2, angle: -16, index: 1, weight: 0.8 },
-          { string: 'n', x: -0.09, y: 0.09, angle: 20, index: 3, weight: 0.9 },
+          { string: 's', x: -0.12, y: 0.08, angle: -18, index: 0, weight: 0.9 },
+          { string: 'y', x: 0.08, y: -0.06, angle: 14, index: 2, weight: 1.1 },
+          { string: 'n', x: 0, y: 0.18, angle: -16, index: 1, weight: 0.8 },
+          { string: 'c', x: -0.08, y: 0.08, angle: 20, index: 3, weight: 0.95 },
         ],
       },
       {
@@ -604,6 +605,10 @@ const LineImageScene: React.FC = () => {
  */
 export const KineticWordSection: React.FC<KineticWordSectionProps> = ({
   activeTrackId = 'languages',
+  missionLines = [
+    'Learning should never feel like a chore.',
+    'We keep it real, live, and built around your vibe.',
+  ],
   secondaryColor = '#fff2b7',
   onAboutClick,
 }) => {
@@ -670,12 +675,10 @@ export const KineticWordSection: React.FC<KineticWordSectionProps> = ({
       {/* Centered Vermilion Title + Yellow Morphing CTA */}
       <div className="flex flex-col items-center justify-center mb-[8.1875rem] relative z-30">
         <SplitScale
+          key={activeTrackId}
           as="h3"
           mode="words"
-          lines={[
-            'Learning should never feel like a chore.',
-            'We keep it real, live, and built around your vibe.',
-          ]}
+          lines={missionLines}
           className="title-3 w-full max-lg:px-5 lg:max-w-[58.75rem] text-center mb-10 text-[#fd4401]"
         />
         <ScallopedButton variant="cta-yellow" onClick={onAboutClick}>

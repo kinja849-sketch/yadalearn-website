@@ -77,7 +77,7 @@ export default function App() {
       cancelAnimationFrame(raf);
       window.removeEventListener('load', refresh);
     };
-  }, [isPageReady]);
+  }, [isPageReady, activeTrackIndex, activePage]);
 
   const triggerCurtainTransition = useCallback(
     (palette: CurtainPalette, action: () => void) => {
@@ -117,20 +117,15 @@ export default function App() {
     (trackId: ProgramTrack['id']) => {
       const idx = PROGRAM_TRACKS.findIndex((t) => t.id === trackId);
       if (idx === -1) return;
-      if (activePage !== 'home') {
-        const nextTrack = PROGRAM_TRACKS[idx];
-        const palette = getCurtainPalette('home', nextTrack);
-        triggerCurtainTransition(palette, () => {
-          setActiveTrackIndex(idx);
-          setActivePage('home');
-          setLogoColor('#2668fd');
-        });
-      } else {
+      const nextTrack = PROGRAM_TRACKS[idx];
+      const palette = getCurtainPalette('home', nextTrack);
+      triggerCurtainTransition(palette, () => {
         setActiveTrackIndex(idx);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+        setActivePage('home');
+        setLogoColor('#2668fd');
+      });
     },
-    [activePage, triggerCurtainTransition]
+    [triggerCurtainTransition]
   );
 
   const handleExploreNextTrack = useCallback(() => {
@@ -179,6 +174,7 @@ export default function App() {
                   />
 
                   <ProgramCardsSection
+                    pillarCards={activeTrack.pillarCards}
                     secondaryColor={activeTrack.secondaryColor}
                     onExploreTracks={() => handleNavigate('global-hubs')}
                     heroCardFlipRef={heroCardFlipRef}
@@ -188,16 +184,20 @@ export default function App() {
 
                 <KineticWordSection
                   activeTrackId={activeTrack.id}
+                  missionLines={activeTrack.missionLines}
                   secondaryColor={activeTrack.secondaryColor}
                   onAboutClick={() => handleNavigate('our-story')}
                 />
 
                 <EditorialSplitSection
                   activeTrackId={activeTrack.id}
+                  editorialLines={activeTrack.editorialLines}
+                  editorialSummary={activeTrack.editorialSummary}
                   onExploreTracks={() => handleNavigate('global-hubs')}
                 />
 
                 <GettingStartedSection
+                  steps={activeTrack.gettingStartedSteps}
                   onGetStarted={() => handleNavigate('get-started')}
                 />
               </main>

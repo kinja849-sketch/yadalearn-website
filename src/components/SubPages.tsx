@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CAREER_BENEFITS,
   GENERATED_IMAGES,
@@ -25,6 +25,75 @@ interface SubPageBaseProps {
   onOpenModal: (modal: ModalKind) => void;
 }
 
+const OUR_STORY_HERO_TEXT =
+  'YadaLearn didn’t just spawn out of nowhere. We clocked what education turned into. Somewhere along the way, school stopped flexing real critical thinking and started lowkey cutting parents out of the picture. Young people get random stuff that misses actual thinking while the folks who raised them sit totally in the dark on who’s teaching, what values get pushed, or how their kid is really doing. That widening gap is simply not the vibe.';
+
+const TypingStoryParagraph: React.FC<{ text: string }> = ({ text }) => {
+  const [charCount, setCharCount] = useState(0);
+  const [showCaret, setShowCaret] = useState(true);
+
+  useEffect(() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      setCharCount(text.length);
+      setShowCaret(false);
+      return;
+    }
+
+    let timeoutId = 0;
+    let hideCaretId = 0;
+    let cancelled = false;
+    setCharCount(0);
+    setShowCaret(true);
+
+    const step = (idx: number) => {
+      if (cancelled) return;
+      if (idx >= text.length) {
+        hideCaretId = window.setTimeout(() => {
+          if (!cancelled) setShowCaret(false);
+        }, 900);
+        return;
+      }
+
+      const nextCount = idx + 1;
+      setCharCount(nextCount);
+
+      const ch = text[idx];
+      let delay = 22 + (idx % 3) * 7;
+      if (ch === '.' || ch === '!' || ch === '?') delay = 260;
+      else if (ch === ',') delay = 125;
+      else if (ch === ' ') delay = 20;
+
+      timeoutId = window.setTimeout(() => step(nextCount), delay);
+    };
+
+    timeoutId = window.setTimeout(() => step(0), 320);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutId);
+      window.clearTimeout(hideCaretId);
+    };
+  }, [text]);
+
+  return (
+    <p className="relative">
+      {/* Reserves exact final text height cleanly inside Section 1 so typing never shifts layout or crosses sections */}
+      <span aria-hidden="true" className="invisible select-none block">
+        {text}
+      </span>
+      <span className="absolute inset-0 block" aria-label={text}>
+        {text.slice(0, charCount)}
+        {showCaret && (
+          <span className="faq-typing-cursor !text-[#fd4401]" aria-hidden="true">
+            |
+          </span>
+        )}
+      </span>
+    </p>
+  );
+};
+
 /**
  * 1. OUR STORY PAGE — YadaLearn story experience:
  * Yellow hero -> Wide rounded photo + mission -> Angled illustration band ->
@@ -39,8 +108,8 @@ export const OurStoryPage: React.FC<SubPageBaseProps> = ({
   return (
     <div className="w-full bg-[#f3efe0] text-black overflow-x-clip">
       {/* Section 1: Our Story Hero (Yellow Stage + Flower Garden SVG + Perched Girl-Flower Lottie) */}
-      <section className="relative w-full pb-20 lg:pb-28 max-lg:overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-[58rem] lg:h-[74rem] bg-[#fdcb40] overflow-hidden z-0">
+      <section className="relative w-full pb-16 lg:pb-24 overflow-hidden">
+        <div className="absolute inset-0 bg-[#fdcb40] overflow-hidden z-0">
           <FloatingCloudShape
             variant={1}
             scale={0.85}
@@ -77,20 +146,18 @@ export const OurStoryPage: React.FC<SubPageBaseProps> = ({
             <SplitScale
               as="h1"
               mode="lines"
-              lines={['Support', 'That Grows', 'With You']}
+              lines={['Rebuilding', 'The Learning', 'Bridge']}
               className="title-1 text-[#fd4401]"
             />
           </div>
-          <div className="text-body col-start-1 col-span-12 lg:col-start-9 lg:col-span-3 mt-[24rem] lg:mt-[42rem] bg-white/85 lg:bg-transparent backdrop-blur-xs lg:backdrop-blur-none p-5 lg:p-0 rounded-2xl">
-            <p>
-              Students and families told us traditional tutoring felt stiff, pricey, and disconnected. So we built YadaLearn to be warm, live, and genuinely personal. Real teachers lead 1-on-1 video sessions across 11 languages and 10 IGCSE subjects, Aoede helps with voice and text study anytime, and parents stay connected with a single QR scan.
-            </p>
+          <div className="text-body col-start-1 col-span-12 lg:col-start-8 lg:col-span-4 mt-[15rem] lg:mt-[33rem] bg-white/90 lg:bg-transparent backdrop-blur-xs lg:backdrop-blur-none p-5 lg:p-0 rounded-2xl">
+            <TypingStoryParagraph text={OUR_STORY_HERO_TEXT} />
           </div>
         </div>
       </section>
 
       {/* Section 2: Wide Rounded Photo + Centered Mission Statement */}
-      <section className="w-full grid-full pb-24 lg:pb-36">
+      <section className="relative z-20 w-full grid-full pt-12 lg:pt-16 pb-24 lg:pb-36">
         <div className="col-span-12 lg:col-start-2 lg:col-span-10 mb-16 lg:mb-24">
           <div className="w-full aspect-[16/10] rounded-[1.5rem] lg:rounded-[2.1875rem] overflow-hidden shadow-lg bg-white">
             <img
@@ -103,69 +170,95 @@ export const OurStoryPage: React.FC<SubPageBaseProps> = ({
 
         <div className="col-span-12 flex flex-col items-center text-center px-4">
           <h2 className="title-5 text-[#2668fd] mb-6">
-            Real learning for real life with zero robotic energy.
+            Zero turning kids into robots and zero leaving families out of the loop.
           </h2>
           <SplitScale
             as="h3"
             mode="words"
             lines={[
-              'At YadaLearn, we never treat studying like a boring checklist.',
-              'We pair real teachers with live video rooms and Aoede voice study',
-              'so every student feels confident speaking up.',
+              'We built YadaLearn to close that gap so teachers, students, and parents stay locked in.',
+              'Educators run legit live classes built for teaching while students prep with AI beforehand,',
+              'and parents see the teacher, schedule, and real progress, plus DM teachers directly with zero guessing.',
             ]}
             className="title-3 text-[#fd4401] max-w-[58rem]"
           />
         </div>
       </section>
 
-      {/* Section 3: Panoramic Story Illustration Band (`2268x1713` WebP + Layered Lotties) */}
+      {/* Section 3: Panoramic Story Illustration Band (`1444x1089` Layered Photo + #FFC800 Yellow Scene + Lotties + Crisp Foreground Cutout) */}
       <section className="relative w-full overflow-x-clip">
         <div
           style={{ clipPath: 'polygon(0% 10%, 0% 92%, 100% 98%, 100% 0%)' }}
           className="relative w-full overflow-hidden"
         >
-          <svg className="w-full h-auto block" width="2268" height="1713" viewBox="0 0 2268 1713" fill="none">
-            <image width="2268" height="1713" preserveAspectRatio="none" href="/assets/svg/photo/illu-story-bg.webp" />
+          {/* Layer 0: Base 1444x1089 photo + organic #FFC800 yellow swoop cleanly behind subjects */}
+          <svg
+            width="1444"
+            height="1089"
+            viewBox="0 0 1444 1089"
+            fill="none"
+            className="w-full h-auto block select-none relative z-0"
+          >
+            <image
+              width="1444"
+              height="1089"
+              href="/assets/img/our-story-custom.png"
+              preserveAspectRatio="none"
+            />
             <path
-              d="M1108.34 543.548C1106.42 296.269 1333.28 469.832 1657.23 415.083C2001.32 356.91 2022 -92 2022 -92L1365.73 -51.19C1258.52 213.596 760.536 2.55266 605.75 324.075C450.964 645.597 879.633 681.114 651.337 809.076C423.065 937.015 485.933 1071.01 485.933 1071.01L1061.98 1182.98C1061.98 1182.98 848.522 1070.05 1011.07 895.486C1173.63 720.918 1110.13 778.182 1108.31 543.524L1108.34 543.548Z"
+              d="M470 -10 C295 60 255 260 345 455 C405 585 335 760 325 1089 L645 1089 C605 900 720 695 795 485 C860 305 1035 285 1135 385 C1225 475 1300 320 1345 -10 Z"
               fill="#FFC800"
             />
           </svg>
 
+          {/* Layer 1: Lotties flowing inside & along the yellow scene at original proportions */}
           <LottieAnimation
             path="/assets/lottie/0Our-Story/helicopter.json"
             renderer="svg"
             loop
             autoplay
-            className="absolute top-[14.6%] left-[10.6%] w-[29%] h-auto z-10 pointer-events-none"
-          />
-          <LottieAnimation
-            path="/assets/lottie/0Our-Story/butterfly.json"
-            renderer="svg"
-            loop
-            autoplay
-            className="absolute top-[4.5%] left-[64.5%] w-[28%] h-auto z-10 pointer-events-none"
+            className="absolute top-[11%] left-[8%] w-[28%] h-auto z-10 pointer-events-none"
           />
           <LottieAnimation
             path="/assets/lottie/0Our-Story/butterfly-2.json"
             renderer="svg"
             loop
             autoplay
-            className="absolute top-[-5%] left-[38.5%] w-[28%] h-auto z-10 pointer-events-none"
+            className="absolute top-[-1%] left-[45%] w-[28%] h-auto z-10 pointer-events-none"
           />
+          <LottieAnimation
+            path="/assets/lottie/0Our-Story/butterfly.json"
+            renderer="svg"
+            loop
+            autoplay
+            className="absolute top-[0.5%] left-[64%] w-[28%] h-auto z-10 pointer-events-none"
+          />
+
+          {/* Layer 2: Lossless 1444x1089 foreground cutout so yellow & butterflies stay behind subjects */}
+          <svg
+            width="1444"
+            height="1089"
+            viewBox="0 0 1444 1089"
+            fill="none"
+            aria-hidden="true"
+            className="w-full h-full block select-none absolute inset-0 z-[12] pointer-events-none"
+          >
+            <image
+              width="1444"
+              height="1089"
+              href="/assets/img/our-story-custom-fg.webp"
+              preserveAspectRatio="none"
+            />
+          </svg>
+
+          {/* Corner floral cluster tucked into the bottom-right corner */}
           <LottieAnimation
             path="/assets/lottie/0Our-Story/flowers-corner.json"
             renderer="svg"
             loop
             autoplay
-            className="absolute bottom-[-1%] right-[-1%] w-[48%] h-auto z-10 pointer-events-none"
+            className="absolute bottom-[-8%] right-[-5%] w-[32%] h-auto z-[14] pointer-events-none"
           />
-
-          <svg className="absolute inset-0 w-full h-auto z-[12] pointer-events-none" width="2268" height="1713" viewBox="0 0 2268 1713" fill="none">
-            <path d="M802.268 955.261L675.383 1156H999.024L872.139 955.261C855.91 929.593 818.568 929.593 802.339 955.261H802.268Z" fill="#503FD0" />
-            <path d="M611.009 899.765L388.5 1258H901.707L680.809 899.765C664.579 874.097 627.238 874.097 611.009 899.765Z" fill="#2668FD" />
-            <image width="2268" height="1713" preserveAspectRatio="none" href="/assets/svg/photo/illu-story.webp" />
-          </svg>
         </div>
       </section>
 
@@ -241,10 +334,10 @@ export const OurStoryPage: React.FC<SubPageBaseProps> = ({
           <div className="col-span-12 lg:col-start-2 lg:col-span-4 flex flex-col items-start">
             <span className="tag mb-5">Careers</span>
             <h4 className="title-4 text-black mb-5">
-              Love teaching languages or IGCSEs without the admin chaos?
+              Teach legit live classes without juggling random video links.
             </h4>
             <p className="text-body text-black/75 mb-8">
-              Set your own schedule, teach in crisp live video rooms, and let Aoede Co-Pilot handle the boring lesson-prep grunt work.
+              We put the relationship back where it belongs: teachers stay pro, students stay locked in and prepped with AI, and parents stay informed. That is the bridge we are rebuilding, one real connection at a time.
             </p>
             <ScallopedButton
               variant="cta-blue"
@@ -258,7 +351,7 @@ export const OurStoryPage: React.FC<SubPageBaseProps> = ({
           <div className="col-span-12 lg:col-start-7 lg:col-span-5">
             <div className="aspect-[4/3] corners-medium overflow-hidden shadow-md">
               <img
-                src={GENERATED_IMAGES.igcseTrack}
+                src={GENERATED_IMAGES.institutionsTrack}
                 alt="YadaLearn educator teaching live online"
                 className="w-full h-full object-cover"
               />
@@ -349,7 +442,7 @@ export const CareersPage: React.FC<SubPageBaseProps> = ({
               style={{ fontSize: 'clamp(4rem, 9.2vw, 9.75rem)', lineHeight: '86%' }}
             />
             <p className="text-body text-white/95 max-w-[42ch] mb-8">
-              We are building a warm, human-first platform where students master global languages and IGCSE subjects. Come teach, design, or build with us from anywhere.
+              We are building a warm, human-first platform where teachers, students, institutions, and parents stay genuinely connected. Come teach, design, or build with us from anywhere.
             </p>
             <ScallopedButton
               variant="cta-yellow"
@@ -427,41 +520,41 @@ export const CareersPage: React.FC<SubPageBaseProps> = ({
         </div>
       </section>
 
-      {/* Panoramic Careers Illustration Band (`2268x1713` WebP + Saturn, Stars & Balloon Lotties) */}
+      {/* Panoramic Careers Illustration Band (`1444x1089` PNG + Seamless Background Lotties) */}
       <section className="relative w-full overflow-x-clip py-4">
         <div
           style={{ clipPath: 'polygon(0% 10%, 0% 92%, 100% 98%, 100% 0%)' }}
           className="relative w-full overflow-hidden"
         >
-          <svg className="w-full h-auto block" width="2268" height="1713" viewBox="0 0 2268 1713" fill="none">
-            <image width="2268" height="1713" preserveAspectRatio="none" href="/assets/svg/photo/illu-careers-bg.webp" />
-          </svg>
+          <img
+            src="/assets/img/careers-hero-custom.png"
+            alt="Educator guiding a student at a desk"
+            width={1444}
+            height={1089}
+            className="w-full h-auto block select-none"
+          />
 
           <LottieAnimation
             path="/assets/lottie/0Career/saturn.json"
             renderer="svg"
             loop
             autoplay
-            className="absolute top-[1.4%] left-[23.3%] w-[22%] h-auto z-10 pointer-events-none"
+            className="absolute top-[9%] left-[12%] w-[16%] h-auto z-10 pointer-events-none opacity-90"
           />
           <LottieAnimation
             path="/assets/lottie/0Career/stars.json"
             renderer="svg"
             loop
             autoplay
-            className="absolute top-[1.2%] left-[44.3%] w-[19%] h-auto z-10 pointer-events-none"
+            className="absolute top-[6%] left-[51%] w-[13%] h-auto z-10 pointer-events-none opacity-90"
           />
           <LottieAnimation
             path="/assets/lottie/0Career/balloon.json"
             renderer="svg"
             loop
             autoplay
-            className="absolute top-[19%] left-[68%] w-[33%] h-auto z-10 pointer-events-none"
+            className="absolute top-[10%] left-[78%] w-[19%] h-auto z-10 pointer-events-none opacity-90"
           />
-
-          <svg className="absolute inset-0 w-full h-auto z-[12] pointer-events-none" width="2268" height="1713" viewBox="0 0 2268 1713" fill="none">
-            <image width="2268" height="1713" preserveAspectRatio="none" href="/assets/svg/photo/illu-careers.webp" />
-          </svg>
         </div>
       </section>
 
@@ -535,7 +628,7 @@ export const GlobalHubsPage: React.FC<SubPageBaseProps> = ({
             Tell us where you are
           </h1>
           <p className="title-4 text-white mb-10">
-            Here is the world map — spin the globe, tap a landmark, and claim your spot so we know where the squad is tuning in from.
+            Here is the world map: spin the globe, tap a landmark, and claim your spot so we know where the squad is tuning in from.
           </p>
 
           <div className="flex flex-col gap-4 text-body text-white">
@@ -554,7 +647,7 @@ export const GlobalHubsPage: React.FC<SubPageBaseProps> = ({
                 {selectedLandmark.name}
               </span>
               <span className="text-sm text-white/90">
-                {selectedLandmark.vibeNote} — launching soon.
+                {selectedLandmark.vibeNote}, launching soon.
               </span>
             </div>
           )}
@@ -666,7 +759,7 @@ export const ContactPage: React.FC<SubPageBaseProps & { mode?: 'contact' | 'get-
                   hello@yadalearn.com
                 </a>
               </p>
-              <p>Live across 11 Languages and 10 IGCSE Subjects</p>
+              <p>Live Classes, Institutions, Study Buddy &amp; Family Sync</p>
               <div className="pt-4">
                 <p className="font-bold text-black">Support Hours</p>
                 <p className="text-small text-black/70">Monday to Saturday, 9am to 8pm</p>

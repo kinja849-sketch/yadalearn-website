@@ -861,27 +861,24 @@ export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete, onPrep
         <div
           ref={brandLockupRef}
           className="absolute inset-0 flex items-center justify-center px-6 text-center pointer-events-none z-30 opacity-0"
-          style={{
-            background:
-              'radial-gradient(ellipse 65% 45% at 50% 50%, rgba(16, 48, 28, 0.58) 0%, rgba(16, 48, 28, 0.28) 55%, rgba(16, 48, 28, 0) 100%)',
-          }}
         >
           <p
             className="max-w-4xl font-extrabold tracking-[-0.03em] leading-[1.12] text-[2.25rem] sm:text-[3.5rem] lg:text-[4.25rem]"
             style={{
               fontFamily: 'var(--font-sans)',
-              textShadow: '0 4px 24px rgba(10, 32, 18, 0.45)',
+              paintOrder: 'stroke fill',
+              WebkitTextStroke: '0.12em #F3EFE2',
             }}
           >
             <span
               ref={nameRef}
-              className="inline-block text-[#F3EFE2] opacity-0 will-change-transform mr-2 sm:mr-3"
+              className="inline-block text-[#111827] opacity-0 will-change-transform mr-2 sm:mr-3"
             >
               YadaLearn:
             </span>
             <span
               ref={sloganRef}
-              className="inline-block text-[#F5BE28] opacity-0 will-change-transform"
+              className="inline-block text-[#2668FD] opacity-0 will-change-transform"
             >
               Every Lesson a Treasure
             </span>

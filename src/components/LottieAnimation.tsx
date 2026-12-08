@@ -5,6 +5,38 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
+// Cache fetched Lottie JSON payloads across mounts so lottie-web never triggers its
+// internal XMLHttpRequest loader (which throws InvalidStateError on aborted/empty json XHRs).
+const lottieJsonCache = new Map<string, Promise<Record<string, unknown> | null>>();
+
+function cloneAnimationData<T>(data: T): T {
+  if (typeof structuredClone === 'function') {
+    return structuredClone(data);
+  }
+  return JSON.parse(JSON.stringify(data)) as T;
+}
+
+function fetchLottieAnimationData(path: string): Promise<Record<string, unknown> | null> {
+  const cached = lottieJsonCache.get(path);
+  if (cached) return cached;
+
+  const request = fetch(path)
+    .then(async (res) => {
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} loading Lottie: ${path}`);
+      }
+      return (await res.json()) as Record<string, unknown>;
+    })
+    .catch((err) => {
+      lottieJsonCache.delete(path);
+      console.warn('Skipped Lottie asset load:', err);
+      return null;
+    });
+
+  lottieJsonCache.set(path, request);
+  return request;
+}
+
 export interface LottieAnimationHandle {
   play: () => void;
   pause: () => void;
@@ -93,10 +125,14 @@ export const LottieAnimation = React.forwardRef<LottieAnimationHandle, LottieAni
       [play, pause, stop]
     );
 
-    // Load Lottie JSON once per path/renderer/loop/autoplay
+    // Load Lottie JSON once per path/renderer/loop/autoplay via fetch + animationData
     useEffect(() => {
       const container = containerRef.current;
       if (!container) return;
+
+      let cancelled = false;
+      let anim: AnimationItem | null = null;
+      let handleDataReady: (() => void) | null = null;
 
       isLoadedRef.current = false;
       readyPromiseRef.current = new Promise<void>((resolve) => {
@@ -106,36 +142,52 @@ export const LottieAnimation = React.forwardRef<LottieAnimationHandle, LottieAni
       const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const shouldAutoplay = !prefersReduced && (autoplay || active === true);
 
-      const anim = lottie.loadAnimation({
-        container,
-        renderer,
-        loop,
-        autoplay: shouldAutoplay,
-        path,
-        rendererSettings:
-          renderer === 'svg'
-            ? { preserveAspectRatio, progressiveLoad: false }
-            : { preserveAspectRatio },
+      fetchLottieAnimationData(path).then((rawData) => {
+        if (cancelled || !container || !rawData) return;
+
+        container.innerHTML = '';
+
+        anim = lottie.loadAnimation({
+          container,
+          renderer,
+          loop,
+          autoplay: shouldAutoplay,
+          animationData: cloneAnimationData(rawData),
+          rendererSettings:
+            renderer === 'svg'
+              ? { preserveAspectRatio, progressiveLoad: false }
+              : { preserveAspectRatio },
+        });
+
+        animRef.current = anim;
+
+        handleDataReady = () => {
+          if (cancelled || isLoadedRef.current) return;
+          isLoadedRef.current = true;
+          readyResolveRef.current?.();
+          if (prefersReduced) {
+            anim?.goToAndStop(0, true);
+          }
+        };
+
+        anim.addEventListener('data_ready', handleDataReady);
+        if (anim.isLoaded) {
+          handleDataReady();
+        }
+        if (shouldAutoplay) {
+          onIsPlayingChange?.(true);
+        }
       });
 
-      animRef.current = anim;
-
-      const handleDataReady = () => {
-        isLoadedRef.current = true;
-        readyResolveRef.current?.();
-        if (prefersReduced) {
-          anim.goToAndStop(0, true);
-        }
-      };
-
-      anim.addEventListener('data_ready', handleDataReady);
-      if (shouldAutoplay) {
-        onIsPlayingChange?.(true);
-      }
-
       return () => {
-        anim.removeEventListener('data_ready', handleDataReady);
-        anim.destroy();
+        cancelled = true;
+        if (anim) {
+          if (handleDataReady) {
+            anim.removeEventListener('data_ready', handleDataReady);
+          }
+          anim.destroy();
+          anim = null;
+        }
         animRef.current = null;
         isLoadedRef.current = false;
       };
@@ -160,7 +212,7 @@ export const LottieAnimation = React.forwardRef<LottieAnimationHandle, LottieAni
       return () => {
         cancelled = true;
       };
-    }, [active, play, pause]);
+    }, [active, path, play, pause]);
 
     // ScrollTrigger playback when `useTrigger` is true
     useEffect(() => {
@@ -192,7 +244,7 @@ export const LottieAnimation = React.forwardRef<LottieAnimationHandle, LottieAni
         cancelled = true;
         st?.kill();
       };
-    }, [useTrigger, play, stop]);
+    }, [useTrigger, path, play, stop]);
 
     return <div ref={containerRef} aria-hidden="true" className={className} />;
   }
