@@ -1,14 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   CAREER_BENEFITS,
+  CAREER_ROLES,
+  CareerRole,
   GENERATED_IMAGES,
   ProgramTrack,
   TESTIMONIALS,
 } from '../data/yadalearnData';
-import { LottieAnimation } from './LottieAnimation';
+import { LottieAnimation, LottieAnimationHandle } from './LottieAnimation';
 import { FloatingCloudShape, ScallopedButton } from './ScallopedButton';
 import { SplitScale } from './SplitScale';
 import { SiteFooterCard } from './SiteFooterCard';
+
+gsap.registerPlugin(ScrollTrigger);
 import {
   CareersHeroHillsSvg,
   CareersHotAirBalloonSvg,
@@ -308,7 +314,7 @@ export const OurStoryPage: React.FC<SubPageBaseProps> = ({
                     <img
                       src={item.image}
                       alt={item.author}
-                      className="w-full h-full object-cover"
+                      className={`w-full h-full object-cover ${item.imageClass ?? 'object-[50%_20%]'}`}
                     />
                   </div>
                 </div>
@@ -381,187 +387,754 @@ export const CareersPage: React.FC<SubPageBaseProps> = ({
   onSelectTrack,
   onOpenModal,
 }) => {
+  const heroBgRef = useRef<HTMLDivElement>(null);
+  const heroHillsRef = useRef<HTMLDivElement>(null);
+  const balloonFloatRef = useRef<HTMLDivElement>(null);
+  const maskSvgRef = useRef<SVGSVGElement>(null);
+  const maskRect1Ref = useRef<SVGRectElement>(null);
+  const maskRect2Ref = useRef<SVGRectElement>(null);
+  const benefitsSectionRef = useRef<HTMLDivElement>(null);
+  const testimonialSectionRef = useRef<HTMLDivElement>(null);
+  const testimonialAvatarRef = useRef<HTMLDivElement>(null);
+  const testimonialQuotesRef = useRef<SVGSVGElement>(null);
+  const careersSceneRef = useRef<HTMLDivElement>(null);
+  const waveParallaxRef = useRef<SVGGElement>(null);
+  const saturnParallaxRef = useRef<HTMLDivElement>(null);
+
+  const saturnRef = useRef<LottieAnimationHandle>(null);
+  const starsRef = useRef<LottieAnimationHandle>(null);
+  const balloonRef = useRef<LottieAnimationHandle>(null);
+
+  const [isSceneInView, setIsSceneInView] = useState(false);
+  const [selectedRole, setSelectedRole] = useState<CareerRole | null>(null);
+
+  // Exact Reference Careers Page GSAP & ScrollTrigger animations
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setIsSceneInView(true);
+      return;
+    }
+
+    const heroBgEl = heroBgRef.current;
+    const heroHillsEl = heroHillsRef.current;
+    const balloonFloatEl = balloonFloatRef.current;
+    const maskSvgEl = maskSvgRef.current;
+    const maskRect1 = maskRect1Ref.current;
+    const maskRect2 = maskRect2Ref.current;
+    const benefitsEl = benefitsSectionRef.current;
+    const testimonialEl = testimonialSectionRef.current;
+    const sceneEl = careersSceneRef.current;
+
+    const ctx = gsap.context(() => {
+      // 1. Blue Hero diagonal clip-path scroll scrub
+      if (heroBgEl) {
+        const mobileTarget = window.innerWidth <= 1024;
+        gsap.fromTo(
+          heroBgEl,
+          { clipPath: `polygon(0% 0%, 0% 100%, 100% ${mobileTarget ? 90 : 85}%, 100% 0%)` },
+          {
+            clipPath: `polygon(0% 0%, 0% 95%, 100% ${mobileTarget ? 95 : 100}%, 100% 0%)`,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: heroBgEl,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: true,
+            },
+          }
+        );
+      }
+
+      // 2. Hero Hills + Head & Person Lottie slide-up entrance
+      if (heroHillsEl) {
+        gsap.fromTo(heroHillsEl, { y: '50%' }, { y: 0, duration: 2, ease: 'power2.out' });
+      }
+
+      // 3. Hot-Air Balloon parallax (weight -0.5 -> +75% to -75%)
+      if (balloonFloatEl) {
+        gsap.fromTo(
+          balloonFloatEl,
+          { yPercent: 75 },
+          {
+            yPercent: -75,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: balloonFloatEl,
+              start: 'top bottom',
+              end: 'bottom -100%',
+              scrub: true,
+            },
+          }
+        );
+      }
+
+      // 4. MaskImage tilted double-rect rotation scrub + elastic reveal
+      if (maskSvgEl && maskRect1 && maskRect2) {
+        gsap.fromTo(
+          [maskRect1, maskRect2],
+          { rotate: (i) => (i === 0 ? -6 : 10), transformOrigin: 'center center' },
+          {
+            rotate: (i) => (i === 0 ? 6 : -10),
+            transformOrigin: 'center center',
+            stagger: 0.1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: maskSvgEl,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+            },
+          }
+        );
+        gsap.fromTo(
+          [maskRect1, maskRect2],
+          { scale: 0, transformOrigin: 'center center' },
+          {
+            scale: 1,
+            ease: 'elastic.out(1.2, 0.8)',
+            duration: 1.2,
+            transformOrigin: 'center center',
+            stagger: 0.1,
+            scrollTrigger: {
+              trigger: maskSvgEl,
+              start: 'top bottom',
+              end: 'bottom top',
+              toggleActions: 'play reverse play reverse',
+            },
+          }
+        );
+      }
+
+      // 5. Benefits checkmark badges elastic pop + benefit copy stagger
+      if (benefitsEl) {
+        const badges = benefitsEl.querySelectorAll('.career-benefit-badge');
+        const copies = benefitsEl.querySelectorAll('.career-benefit-copy');
+        gsap.set(badges, { scale: 0 });
+        gsap.set(copies, { opacity: 0 });
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: benefitsEl,
+            start: 'top 80%',
+            end: 'bottom top',
+            toggleActions: 'play reverse play reverse',
+          },
+        });
+        tl.fromTo(
+          badges,
+          { scale: 0 },
+          { scale: 1, ease: 'elastic.out(1.2, 0.8)', duration: 1, stagger: 0.1 },
+          0
+        );
+        tl.fromTo(copies, { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.1 }, 0);
+      }
+
+      // 6. Testimonial circular portrait + quotes elastic pop
+      if (testimonialEl && testimonialAvatarRef.current && testimonialQuotesRef.current) {
+        gsap.fromTo(
+          [testimonialAvatarRef.current, testimonialQuotesRef.current],
+          { scale: 0 },
+          {
+            scale: 1,
+            duration: 1,
+            ease: 'elastic.out(1.2, 0.8)',
+            stagger: 0.2,
+            scrollTrigger: {
+              trigger: testimonialEl,
+              toggleActions: 'play reverse play reverse',
+            },
+          }
+        );
+      }
+
+      // 7. LineImageCareers panoramic scene (clipPath + elastic pop + parallax + Lottie isIn trigger)
+      if (sceneEl) {
+        gsap.fromTo(
+          sceneEl,
+          { clipPath: 'polygon(0% 20%, 0% 80%, 100% 80%, 100% 0%)' },
+          {
+            clipPath: 'polygon(0% 0%, 0% 90%, 100% 100%, 100% 0%)',
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sceneEl,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+            },
+          }
+        );
+
+        gsap.set('.careers-illu-group', { scale: 0, transformOrigin: 'center center' });
+        gsap.to('.careers-illu-group', {
+          scale: 1,
+          ease: 'elastic.out(1.1, 1)',
+          duration: 1,
+          delay: 0.5,
+          stagger: 0.1,
+          scrollTrigger: {
+            trigger: sceneEl,
+            start: 'top 80%',
+            end: 'bottom top',
+            toggleActions: 'play reverse play reverse',
+          },
+        });
+
+        if (waveParallaxRef.current) {
+          gsap.fromTo(
+            waveParallaxRef.current,
+            { yPercent: -1.5 },
+            {
+              yPercent: 1.5,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: waveParallaxRef.current,
+                start: 'top bottom',
+                end: 'bottom -100%',
+                scrub: true,
+              },
+            }
+          );
+        }
+
+        if (saturnParallaxRef.current) {
+          gsap.fromTo(
+            saturnParallaxRef.current,
+            { yPercent: -30 },
+            {
+              yPercent: 30,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: saturnParallaxRef.current,
+                start: 'top bottom',
+                end: 'bottom -100%',
+                scrub: true,
+              },
+            }
+          );
+        }
+
+        const st = ScrollTrigger.create({
+          trigger: sceneEl,
+          start: 'top bottom',
+          end: 'bottom top',
+          onEnter: () => setIsSceneInView(true),
+          onEnterBack: () => setIsSceneInView(true),
+          onLeave: () => setIsSceneInView(false),
+          onLeaveBack: () => setIsSceneInView(false),
+        });
+        if (st.isActive) {
+          setIsSceneInView(true);
+        }
+      }
+    });
+
+    const rafId = requestAnimationFrame(() => ScrollTrigger.refresh());
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      ctx.revert();
+    };
+  }, []);
+
+  // Synchronized play/stop of Saturn, Stars & Balloon Lotties driven by ScrollTrigger isIn state
+  useEffect(() => {
+    let cancelled = false;
+    const handles = [saturnRef.current, starsRef.current, balloonRef.current];
+
+    const sync = async () => {
+      await Promise.all(handles.map((h) => h?.ready));
+      if (cancelled) return;
+      handles.forEach((h) => (isSceneInView ? h?.play() : h?.stop()));
+    };
+
+    sync();
+    return () => {
+      cancelled = true;
+      handles.forEach((h) => h?.stop());
+    };
+  }, [isSceneInView]);
+
+  const scrollToOpenings = () => {
+    document.getElementById('job-openings')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   return (
     <div className="w-full bg-[#f3efe0] text-black overflow-x-clip">
-      {/* Section 1: Careers Hero (Blue Stage + Hills SVG + Head & Person Lotties + Hot-Air Balloon SVG) */}
-      <section className="relative top-0 left-0 w-full h-[64rem] lg:h-[88rem] bg-[#2668fd] overflow-hidden">
-        <FloatingCloudShape
-          variant={2}
-          scale={0.75}
-          isStatic
-          className="pointer-events-none absolute top-[-3rem] left-[22rem] z-0 opacity-95"
-        />
-        <FloatingCloudShape
-          variant={2}
-          scale={0.75}
-          isStatic
-          className="pointer-events-none absolute top-[50rem] lg:top-[62rem] left-0 z-0 opacity-90"
-        />
+      {/* Section 1: Careers Hero + Overlapping MaskImage (Exact Reference Layout) */}
+      <div className="w-full pb-20 max-lg:overflow-hidden">
+        <div
+          ref={heroBgRef}
+          className="relative top-0 left-0 w-full h-[72rem] lg:h-[98rem] bg-[#2668fd] overflow-hidden"
+        >
+          <FloatingCloudShape
+            variant={3}
+            scale={0.55}
+            weight={0.8}
+            className="pointer-events-none absolute top-[-5rem] left-[22rem] z-0 opacity-95"
+          />
+          <FloatingCloudShape
+            variant={3}
+            scale={1}
+            weight={0.2}
+            className="pointer-events-none absolute top-[55rem] lg:top-[65rem] left-0 z-0 opacity-90"
+          />
 
-        {/* Exact Reference 1767x1243 Landscape Hills + Head & Person Lotties */}
-        <div className="absolute bottom-[-6%] left-[-2rem] lg:bottom-[-32%] lg:left-[58%] lg:-translate-x-1/2 w-[30.1875rem] md:w-[42rem] lg:w-[104rem] h-auto pointer-events-none z-10">
-          <div className="absolute top-[-15.3%] left-[8.3%] w-[55%] h-auto z-10">
-            <LottieAnimation
-              path="/assets/lottie/0Career/head.json"
-              renderer="svg"
-              loop
-              autoplay
-              className="w-full h-auto"
-            />
-          </div>
-          <CareersHeroHillsSvg />
-          <div className="absolute top-[12.2%] left-[3.6%] w-[37%] h-auto z-[14]">
-            <LottieAnimation
-              path="/assets/lottie/0Career/person.json"
-              renderer="svg"
-              loop
-              autoplay
-              className="w-full h-auto"
-            />
-          </div>
-        </div>
-
-        {/* Exact Reference Hot-Air Balloon Vector (`163x248`) */}
-        <div className="absolute top-[38rem] left-[15rem] lg:top-[31rem] lg:left-[64rem] z-20 pointer-events-none">
-          <CareersHotAirBalloonSvg />
-        </div>
-
-        <div className="grid-full relative z-20">
-          <div className="col-start-1 lg:col-start-2 col-span-12 mb-6 lg:mb-8 mt-[8.5rem] lg:mt-[12.5rem]">
-            <span className="inline-flex items-center px-3 py-1.5 rounded-md bg-[#2cd1d0] text-black text-xs font-bold uppercase tracking-wider">
-              Careers
-            </span>
+          {/* Reference 1767x1243 Landscape Hills + Head & Person Lotties */}
+          <div
+            ref={heroHillsRef}
+            className="absolute bottom-[-6%] left-[-2rem] lg:bottom-[-34%] lg:left-[58%] lg:-translate-x-1/2 w-[30.1875rem] md:w-[40.1875rem] lg:w-[110.4375rem] h-auto pointer-events-none z-10"
+          >
+            <div className="absolute top-[-15.3%] left-[8.3%] w-[55%] h-auto z-10">
+              <LottieAnimation
+                path="/assets/lottie/0Career/head.json"
+                renderer="svg"
+                loop
+                autoplay
+                className="w-full h-auto"
+              />
+            </div>
+            <CareersHeroHillsSvg />
+            <div className="absolute top-[12.2%] left-[3.6%] w-[37%] h-auto z-[14]">
+              <LottieAnimation
+                path="/assets/lottie/0Career/person.json"
+                renderer="svg"
+                loop
+                autoplay
+                className="w-full h-auto"
+              />
+            </div>
           </div>
 
-          <div className="col-start-1 col-span-12 md:col-span-9 lg:col-start-2 lg:col-span-9 pr-4 lg:pr-12">
-            <SplitScale
-              as="h1"
-              mode="lines"
-              lines={['Join a Team That', 'Makes Learning', 'Click For Life']}
-              className="title-1 text-[#ffa8e5] mb-8"
-              style={{ fontSize: 'clamp(4rem, 9.2vw, 9.75rem)', lineHeight: '86%' }}
-            />
-            <p className="text-body text-white/95 max-w-[42ch] mb-8">
-              We are building a warm, human-first platform where teachers, students, institutions, and parents stay genuinely connected. Come teach, design, or build with us from anywhere.
-            </p>
-            <ScallopedButton
-              variant="cta-yellow"
-              scrollReveal={false}
-              onClick={() => {
-                document.getElementById('come-build-with-us')?.scrollIntoView({ behavior: 'smooth' });
-              }}
+          <div className="grid-full relative top-0 left-0 z-20">
+            <div className="col-start-1 lg:col-start-2 col-span-12 mb-[2.1875rem] lg:mb-10 mt-[9.875rem] lg:mt-[14.3125rem]">
+              <span className="inline-flex items-center px-3 py-1.5 rounded-md bg-[#2cd1d0] text-black text-xs font-bold uppercase tracking-wider">
+                Careers
+              </span>
+            </div>
+
+            <div className="col-start-1 col-span-12 md:col-span-9 md:pr-[2.5rem] lg:col-start-2 lg:col-span-10 lg:pr-[5rem] pr-[0.75rem]">
+              <SplitScale
+                as="h1"
+                mode="lines"
+                lines={['Join a Team That', 'Makes Learning', 'Click For Life']}
+                className="title-1 text-[#ffa8e5]"
+                style={{ fontSize: 'clamp(4rem, 9.2vw, 9.75rem)', lineHeight: '86%' }}
+              />
+            </div>
+
+            {/* Parallax Hot-Air Balloon SVG */}
+            <div
+              ref={balloonFloatRef}
+              className="absolute top-[42.5rem] left-[14rem] lg:top-[34rem] lg:left-[60rem] z-20 pointer-events-none"
             >
-              Come build with us
-            </ScallopedButton>
+              <CareersHotAirBalloonSvg />
+            </div>
+
+            <FloatingCloudShape
+              variant={3}
+              scale={0.55}
+              weight={0.5}
+              className="pointer-events-none absolute top-[34rem] left-[70rem] z-20 opacity-95"
+            />
+
+            {/* Right-aligned description + Yellow CTA matching Reference Hero */}
+            <div className="col-start-1 col-span-12 lg:col-start-9 lg:col-span-3 relative max-lg:mt-4 mt-8 lg:mt-10">
+              <p className="text-body text-white mb-[2.1875rem] lg:mb-10">
+                We are building a warm, human-first platform where teachers, students, institutions, and parents stay genuinely connected. Come teach, design, or build with us from anywhere.
+              </p>
+              <ScallopedButton
+                variant="cta-yellow"
+                scrollReveal={false}
+                onClick={scrollToOpenings}
+              >
+                See job openings
+              </ScallopedButton>
+            </div>
           </div>
         </div>
-      </section>
 
-      {/* Section 2: White Rounded Benefits Card */}
-      <section className="px-5 lg:px-[3.125rem] -mt-12 relative z-20 mb-20 lg:mb-28">
-        <div className="bg-white corners-small py-12 px-6 lg:py-24 lg:px-16 grid grid-cols-12 gap-10 shadow-sm">
-          <div className="col-span-12 lg:col-start-2 lg:col-span-4">
-            <span className="tag mb-5">Perks &amp; Benefits</span>
+        {/* Overlapping Double-Rect Tilted MaskImage Photo */}
+        <div className="grid-full -mt-12 lg:-mt-28 relative z-20 pointer-events-none">
+          <div className="col-start-1 col-span-12 mt-4 lg:mt-0 lg:px-10 lg:h-[55.75rem] flex items-center justify-center">
+            <svg
+              ref={maskSvgRef}
+              width={1221.6}
+              height={836.4}
+              viewBox="0 0 1221.6 836.4"
+              fill="none"
+              className="w-[130%] max-lg:-ml-[15%] lg:w-full h-auto"
+            >
+              <defs>
+                <clipPath id="careersMaskHero">
+                  <rect
+                    ref={maskRect1Ref}
+                    x={101.8}
+                    y={69.7}
+                    width={600}
+                    height={500}
+                    rx={10}
+                    ry={10}
+                    style={{ transformBox: 'fill-box' }}
+                  />
+                  <rect
+                    ref={maskRect2Ref}
+                    x={520.8}
+                    y={267.7}
+                    width={600}
+                    height={500}
+                    rx={10}
+                    ry={10}
+                    style={{ transformBox: 'fill-box' }}
+                  />
+                </clipPath>
+              </defs>
+              <image
+                x={0}
+                y={0}
+                width={1221.6}
+                height={836.4}
+                preserveAspectRatio="xMidYMid slice"
+                href={GENERATED_IMAGES.institutionsTrack}
+                clipPath="url(#careersMaskHero)"
+              />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      {/* Section 2: White Rounded Benefits Card (Elastic Checkmark Badges + Fade-In List) */}
+      <div
+        ref={benefitsSectionRef}
+        className="w-full px-[1.25rem] pb-6 lg:px-[3.125rem] lg:pb-[3.125rem] bg-[#f3efe0]"
+      >
+        <div className="grid-full bg-white py-[1.5625rem] max-lg:pb-8 lg:py-24 corners-small max-lg:px-[1.25rem]">
+          <div className="col-start-1 col-span-12 lg:col-start-2 lg:col-span-4 max-lg:mb-12">
+            <span className="inline-flex items-center px-3 py-1 rounded-md border border-black/15 text-xs font-bold uppercase tracking-wider text-black mb-[1.875rem] lg:mb-10">
+              Perks &amp; Benefits
+            </span>
             <h2 className="title-4 text-black">
               Designed so you actually enjoy logging in every day.
             </h2>
           </div>
 
-          <div className="col-span-12 lg:col-start-7 lg:col-span-5 space-y-7">
-            {CAREER_BENEFITS.map((ben, idx) => (
-              <div key={ben.id} className="flex items-start gap-5">
-                <div className="btn-round !w-[3.25rem] !h-[3.25rem] !bg-[#ffcccd] shrink-0 text-[#2668fd] font-extrabold text-sm">
-                  0{idx + 1}
+          <div className="col-start-1 col-span-12 lg:col-start-7 lg:col-span-5">
+            {CAREER_BENEFITS.map((ben) => (
+              <div
+                key={ben.id}
+                className="flex items-start justify-start mb-[2.1875rem] lg:mb-10 last:mb-0"
+              >
+                <div className="career-benefit-badge btn-round !bg-[#ffcccd] mr-[0.875rem] lg:mr-10 shrink-0 max-lg:!w-10 max-lg:!h-10">
+                  <svg
+                    aria-hidden="true"
+                    className="w-[1.1875rem] h-auto"
+                    width="19"
+                    height="15"
+                    viewBox="0 0 19 15"
+                    fill="none"
+                  >
+                    <path
+                      d="M18.4411 0.511971C18.7851 0.853534 18.9859 1.3246 18.9993 1.82159C19.0127 2.31859 18.8376 2.80083 18.5125 3.16228L8.39482 14.4136C8.23084 14.5956 8.03379 14.7413 7.8153 14.842C7.59682 14.9426 7.36134 14.9963 7.12277 14.9998C6.8842 15.0033 6.64738 14.9566 6.42631 14.8623C6.20523 14.7681 6.00439 14.6282 5.83564 14.4511L0.479203 8.82543C0.163816 8.46995 -0.00788317 7.99978 0.00027817 7.51397C0.00843951 7.02816 0.195824 6.56465 0.522955 6.22108C0.850085 5.8775 1.29142 5.6807 1.75398 5.67213C2.21654 5.66356 2.66421 5.84389 3.00268 6.17512L7.06166 10.4356L15.9176 0.58698C16.2429 0.225681 16.6914 0.0148173 17.1646 0.000751445C17.6378 -0.0133144 18.097 0.170569 18.4411 0.511971Z"
+                      fill="#2668FD"
+                    />
+                  </svg>
                 </div>
-                <div>
-                  <h3 className="title-5 text-black mb-1">{ben.title}</h3>
+                <div className="career-benefit-copy">
+                  <h3 className="title-5 text-black mb-2">{ben.title}</h3>
                   <p className="text-body text-black/75">{ben.description}</p>
                 </div>
               </div>
             ))}
           </div>
         </div>
-      </section>
+      </div>
 
-      {/* Section 3: Educator Quote Block */}
-      <section className="w-full py-12 lg:py-20">
-        <div className="grid-full items-center">
-          <div className="col-span-12 lg:col-start-2 lg:col-span-3 flex justify-center">
-            <div className="relative w-[16rem] h-[16rem] lg:w-[20rem] lg:h-[20rem]">
-              <svg
-                aria-hidden="true"
-                width="78"
-                height="92"
-                viewBox="0 0 78 92"
-                fill="none"
-                className="absolute top-3 -left-6 w-[3.8rem] lg:w-[4.6rem] h-auto z-20 pointer-events-none"
-              >
-                <path
-                  d="M44.5 2.4C60.2 -3.1 76.8 9.2 77.6 26.8C78.4 44.5 64.2 56.1 58.6 71.4C53 86.7 36.4 95.8 20.8 89.2C5.2 82.6 -4.6 64.1 2.4 47.2C9.4 30.3 28.8 7.9 44.5 2.4Z"
-                  fill="#FD4401"
-                />
-              </svg>
-              <div className="w-full h-full rounded-full overflow-hidden bg-[#2668fd] shadow-lg relative z-10">
-                <img
-                  src={GENERATED_IMAGES.portraitTwo}
-                  alt="Maya R."
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </div>
+      {/* Section 3: Educator Quote Block (Salmon Circular Avatar + Elastic Quotes + SplitScale) */}
+      <div
+        ref={testimonialSectionRef}
+        className="w-full grid-full pt-[4.125rem] lg:pt-[8.5625rem] pb-16 lg:pb-[12.3125rem]"
+      >
+        <div className="col-start-3 col-span-8 lg:col-start-2 lg:col-span-3 relative max-lg:mb-10">
+          <div
+            ref={testimonialAvatarRef}
+            className="w-full rounded-full aspect-square overflow-hidden bg-[#ffa8e5] relative shadow-lg"
+          >
+            <img
+              src={GENERATED_IMAGES.founderPortraitTwo}
+              alt="Phyu sin Yadanar Thein"
+              className="absolute top-0 left-0 w-full h-full object-cover object-[50%_34%]"
+            />
           </div>
-          <div className="col-span-12 lg:col-start-6 lg:col-span-6 mt-8 lg:mt-0">
-            <p className="title-3 text-[#2668fd] mb-8 leading-[100%]">
-              “Zero busywork, super supportive crew, and students who actually look forward to class. Best teaching setup I’ve ever had.”
-            </p>
-            <span className="text-body font-bold text-black block">Maya R.</span>
-            <span className="text-small text-black/65">Lead Language Educator</span>
+          <svg
+            ref={testimonialQuotesRef}
+            aria-hidden="true"
+            width="127"
+            height="93"
+            viewBox="0 0 127 93"
+            fill="none"
+            className="absolute top-[0.9375rem] -left-[2.6875rem] lg:top-[1.5625rem] lg:-left-[4.1875rem] w-[5.125rem] lg:w-[7.9375rem] h-auto z-20 pointer-events-none"
+          >
+            <path
+              d="M97.1273 92.7818C80.9273 92.7818 67.6727 79.5273 67.6727 63.3273C67.6727 48.1091 87.3091 0 102.527 0C107.927 0 114.8 4.90909 114.8 10.8C114.8 17.1818 109.891 23.5637 109.891 30.4364C109.891 40.2546 126.582 42.7091 126.582 63.3273C126.582 79.5273 113.327 92.7818 97.1273 92.7818ZM29.4545 92.7818C13.2545 92.7818 0 79.5273 0 63.3273C0 47.6182 19.6364 0 34.8545 0C40.7455 0 47.6182 4.90909 47.6182 10.8C47.6182 17.1818 42.2182 23.5637 42.2182 29.9455C42.2182 40.2546 58.9091 42.7091 58.9091 63.3273C58.9091 79.5273 45.6545 92.7818 29.4545 92.7818Z"
+              fill="#FD4401"
+            />
+          </svg>
+        </div>
+
+        <div className="col-start-1 col-span-12 lg:col-start-6 lg:col-span-6 flex flex-col items-center lg:items-start self-center">
+          <SplitScale
+            as="h3"
+            mode="words"
+            lines={[
+              '“Zero busywork, real support, and students who actually show up ready. This is the teaching setup that finally makes sense. We built it to show what education should look like now, while opening real job doors for teachers who want to do the work properly.”',
+            ]}
+            className="title-3 text-[#2668fd] mb-[2.1875rem] lg:mb-10 max-lg:text-center"
+          />
+          <div className="max-lg:text-center">
+            <span className="text-body font-bold text-black block">Phyu sin Yadanar Thein</span>
+            <span className="text-small text-black/65 block">Founder, YadaLearn</span>
           </div>
         </div>
-      </section>
+      </div>
 
-      {/* Panoramic Careers Illustration Band (`1444x1089` PNG + Seamless Background Lotties) */}
-      <section className="relative w-full overflow-x-clip py-4">
-        <div
-          style={{ clipPath: 'polygon(0% 10%, 0% 92%, 100% 98%, 100% 0%)' }}
-          className="relative w-full overflow-hidden"
-        >
-          <img
-            src="/assets/img/careers-hero-custom.png"
-            alt="Educator guiding a student at a desk"
-            width={1444}
-            height={1089}
-            className="w-full h-auto block select-none"
-          />
+      {/* Section 4: Panoramic Careers Illustration Band (Unaltered Photo + Exact LineImageCareers Triggers) */}
+      <section className="relative -mt-[2%] z-10 w-full overflow-x-clip before:content-[''] before:absolute before:bottom-0 before:left-0 before:w-full before:h-[50%] before:bg-[#f3efe0]">
+        <div ref={careersSceneRef} className="w-full relative">
+          {/* Layer 0: Unaltered 1444x1089 photo + exact scaled LineImageCareers two-tone teal waves */}
+          <svg
+            width="1444"
+            height="1089"
+            viewBox="0 0 1444 1089"
+            fill="none"
+            className="w-full h-auto block select-none relative z-0"
+          >
+            <defs>
+              <clipPath id="careersWaveClip">
+                <rect x="0" y="-262" width="1194" height="791" />
+              </clipPath>
+            </defs>
+            <image
+              width="1444"
+              height="1089"
+              href="/assets/img/careers-hero-custom.png"
+              preserveAspectRatio="none"
+            />
+            <g ref={waveParallaxRef} clipPath="url(#careersWaveClip)">
+              <g className="careers-illu-group" style={{ transformBox: 'fill-box' }}>
+                <path
+                  d="M1043.20 522.16C995.70 537.85 915.36 527.01 865.55 481.45C819.93 442.88 819.60 396.11 784.56 354.12C762.25 327.04 726.73 322.78 697.56 329.76C625.80 352.64 534.03 380.95 449.54 295.37C419.02 262.39 410.62 226.85 390.13 193.43C336.27 110.01 253.44 176.68 193.86 178.20C41.74 186.08 -10.18 41.52 1.62 -30.66C10.13 -113.62 55.58 -190.93 144.96 -229.73C185.08 -246.31 254.05 -246.69 306.55 -210.34C358.91 -175.23 373.51 -127.57 396.22 -86.54C405.79 -70.66 418.64 -53.47 441.34 -44.29C478.65 -28.67 523.26 -50.74 559.94 -59.22C690.15 -91.33 762.02 -0.69 800.03 88.85C824.02 133.34 867.25 146.10 912.04 132.02C964.74 115.04 1037.58 91.20 1112.26 138.57C1177.57 179.56 1195.29 252.47 1193.66 309.35C1191.10 390.70 1136.42 488.70 1045.69 521.43L1043.18 522.14L1043.20 522.16Z"
+                  fill="#04C6C5"
+                />
+                <path
+                  d="M986.92 264.52C931.98 207.56 863.58 212.92 814.13 216.57C772.17 219.37 737.26 199.14 725.83 155.37C711.72 69.46 668.39 -24.56 548.31 -24.09C514.60 -24.46 471.12 -14.68 441.98 -36.14C424.19 -48.92 416.64 -66.58 411.67 -82.42C400.61 -122.90 398.00 -167.44 359.89 -209.03C321.90 -251.73 261.81 -265.95 223.41 -259.99C137.44 -245.08 81.53 -187.43 56.55 -117.06C49.47 -100.31 45.47 -77.67 46.25 -53.16C65.32 -68.80 87.95 -81.59 114.29 -90.55C151.31 -102.41 212.89 -97.70 257.06 -61.42C301.20 -26.27 310.71 17.33 327.96 55.59C335.34 70.45 345.55 86.73 365.12 96.59C397.26 113.26 438.68 96.83 472.04 91.96C590.58 72.84 648.05 158.97 675.39 241.64C693.52 283.09 731.16 297.65 772.16 288.36C820.42 277.07 887.17 261.13 950.32 308.86C1002.48 347.88 1014.72 409.19 1011.20 458.52C1015.49 449.15 1018.98 439.67 1021.58 430.27C1035.04 381.14 1035.05 313.97 986.91 264.53L986.92 264.52Z"
+                  fill="#0097A3"
+                />
+              </g>
+            </g>
+          </svg>
 
+          {/* Layer 1: Exact Reference Saturn, Stars & Balloon Lotties behind foreground subjects */}
+          <div
+            ref={saturnParallaxRef}
+            className="absolute top-[1.4%] left-[23.3%] w-[22%] h-auto z-10 pointer-events-none"
+          >
+            <LottieAnimation
+              ref={saturnRef}
+              path="/assets/lottie/0Career/saturn.json"
+              renderer="svg"
+              loop
+              autoplay={false}
+              className="careers-illu-group w-full h-auto opacity-100"
+            />
+          </div>
           <LottieAnimation
-            path="/assets/lottie/0Career/saturn.json"
-            renderer="svg"
-            loop
-            autoplay
-            className="absolute top-[9%] left-[12%] w-[16%] h-auto z-10 pointer-events-none opacity-90"
-          />
-          <LottieAnimation
+            ref={starsRef}
             path="/assets/lottie/0Career/stars.json"
             renderer="svg"
             loop
-            autoplay
-            className="absolute top-[6%] left-[51%] w-[13%] h-auto z-10 pointer-events-none opacity-90"
+            autoplay={false}
+            className="careers-illu-group absolute top-[1.2%] left-[44.3%] w-[19%] h-auto z-10 opacity-100 pointer-events-none"
           />
           <LottieAnimation
+            ref={balloonRef}
             path="/assets/lottie/0Career/balloon.json"
             renderer="svg"
             loop
-            autoplay
-            className="absolute top-[10%] left-[78%] w-[19%] h-auto z-10 pointer-events-none opacity-90"
+            autoplay={false}
+            className="careers-illu-group absolute top-[19%] left-[68%] w-[33%] h-auto z-10 opacity-100 pointer-events-none"
           />
+
+          {/* Layer 2: Unaltered 1444x1089 foreground cutout so waves & Lotties sit cleanly behind subjects */}
+          <svg
+            width="1444"
+            height="1089"
+            viewBox="0 0 1444 1089"
+            fill="none"
+            aria-hidden="true"
+            className="w-full h-full block select-none absolute top-0 left-0 z-[12] pointer-events-none"
+          >
+            <image
+              width="1444"
+              height="1089"
+              href="/assets/img/careers-hero-custom-fg.webp"
+              preserveAspectRatio="none"
+            />
+          </svg>
+
+          {/* Layer 3: Foreground Stacked Books on top of desk + Exact Reference Flower inside white pot */}
+          <svg
+            width="1444"
+            height="1089"
+            viewBox="0 0 1444 1089"
+            fill="none"
+            aria-hidden="true"
+            className="w-full h-full block select-none absolute top-0 left-0 z-[14] pointer-events-none"
+          >
+            <defs>
+              <clipPath id="careersVaseClip">
+                <path d="M600 580 H890 V906 H772 Q754 912 736 906 H600 Z" />
+              </clipPath>
+            </defs>
+
+            {/* Stacked Books resting squarely on the left wooden desk surface (y=724) */}
+            <g transform="translate(36 -20)">
+              <g className="careers-illu-group" style={{ transformBox: 'fill-box' }}>
+                <path
+                  d="M341.69 679.53C343.67 679.53 345.27 677.94 345.27 675.97C345.27 674.00 343.67 672.40 341.69 672.40C339.71 672.40 338.11 674.00 338.11 675.97C338.11 677.94 339.71 679.53 341.69 679.53Z"
+                  fill="#004100"
+                />
+                <path
+                  d="M141.96 678.37H355.77V736.69H141.96C125.81 736.69 112.70 723.62 112.70 707.52C112.70 691.42 125.81 678.35 141.96 678.35V678.37Z"
+                  fill="#89F4EF"
+                />
+                <path
+                  d="M365.46 744.19H141.09C121.21 744.19 105.05 728.06 105.05 708.26C105.05 688.45 121.23 672.33 141.09 672.33H365.46V684.44H141.09C127.91 684.44 117.20 695.14 117.20 708.26C117.20 721.38 127.93 732.08 141.09 732.08H365.46V744.19Z"
+                  fill="#FF2700"
+                />
+                <path
+                  d="M319.50 665.49H149.45V619.11H319.50C332.34 619.11 342.76 629.50 342.76 642.30C342.76 655.10 332.34 665.49 319.50 665.49Z"
+                  fill="white"
+                />
+                <path
+                  d="M229.50 699.76H194.76V758.42L212.13 745.21L229.50 758.42V699.76Z"
+                  fill="#00B351"
+                />
+                <path
+                  d="M322.58 672.40H137.28V658.59H322.58C331.59 658.59 338.92 651.29 338.92 642.30C338.92 633.32 331.59 626.01 322.58 626.01H137.28V612.20H322.58C339.22 612.20 352.77 625.70 352.77 642.30C352.77 658.90 339.22 672.40 322.58 672.40Z"
+                  fill="#CE002C"
+                />
+              </g>
+            </g>
+
+            {/* Botanical Flower neatly scaled and tucked inside the mouth of the white ceramic pot (center x=754, rim y=908) */}
+            <g clipPath="url(#careersVaseClip)">
+              <g transform="translate(754 912) scale(0.76) translate(-750.8 -911)">
+                <g className="careers-illu-group" style={{ transformBox: 'fill-box' }}>
+                  <path
+                    d="M788.50 586.14C780.12 586.14 772.83 590.73 768.93 597.51C765.05 590.73 757.74 586.14 749.36 586.14C740.98 586.14 733.68 590.73 729.79 597.51C725.91 590.73 718.61 586.14 710.22 586.14C697.77 586.14 687.68 596.23 687.68 608.68V641.84C687.68 675.90 715.30 707.60 749.35 707.60C783.42 707.60 811.03 675.90 811.03 641.84V608.68C811.03 596.23 800.93 586.14 788.48 586.14H788.50Z"
+                    fill="#006AFF"
+                  />
+                  <path d="M760.20 707.56H741.74L741.42 911.00H760.20V707.56Z" fill="#A7FD94" />
+                  <path
+                    d="M756.62 810.13L797.67 750.47C809.67 733.03 835.61 733.63 846.80 751.59C857.62 768.99 847.74 791.85 827.63 795.89L756.62 810.13Z"
+                    fill="#A7FD94"
+                  />
+                  <path
+                    d="M749.35 885.01H741.51C741.51 875.73 739.10 866.53 734.56 858.43C730.01 850.33 723.41 843.49 715.49 838.65C706.41 833.11 698.87 825.28 693.66 816.02C688.45 806.74 685.71 796.24 685.71 785.61V767.22H693.55V785.61C693.55 794.89 695.95 804.08 700.49 812.19C705.05 820.28 711.64 827.13 719.57 831.97C728.65 837.51 736.19 845.33 741.39 854.59C746.60 863.87 749.35 874.38 749.35 885.01Z"
+                    fill="#A7FD94"
+                  />
+                  <path
+                    d="M720.70 780.31C719.09 780.31 717.47 779.83 716.05 778.84L652.21 733.76C648.57 731.20 647.70 726.15 650.28 722.52C652.85 718.87 657.90 718.00 661.53 720.58L725.35 765.66C729.00 768.22 729.87 773.27 727.28 776.90C725.71 779.13 723.22 780.31 720.69 780.31H720.70Z"
+                    fill="#FF6DA6"
+                  />
+                  <path
+                    d="M656.89 780.31C654.36 780.31 651.87 779.12 650.30 776.90C647.72 773.26 648.58 768.22 652.23 765.66L716.05 720.58C719.70 718.02 724.73 718.87 727.30 722.52C729.87 726.17 729.01 731.20 725.36 733.77L661.54 778.84C660.13 779.84 658.50 780.31 656.89 780.31Z"
+                    fill="#FF6DA6"
+                  />
+                  <path
+                    d="M732.41 758.16H643.48C639.02 758.16 635.41 754.54 635.41 750.08C635.41 745.62 639.02 742.01 643.48 742.01H732.41C736.87 742.01 740.48 745.62 740.48 750.08C740.48 754.54 736.87 758.16 732.41 758.16Z"
+                    fill="#FF6DA6"
+                  />
+                  <path
+                    d="M690.89 780.31C686.42 780.31 682.81 776.71 682.81 772.24V724.11C682.81 719.64 686.42 716.03 690.89 716.03C695.35 716.03 698.96 719.64 698.96 724.11V772.24C698.96 776.71 695.35 780.31 690.89 780.31Z"
+                    fill="#FF6DA6"
+                  />
+                  <path
+                    d="M690.89 764.78C703.73 764.78 714.14 757.93 714.14 749.49C714.14 741.05 703.73 734.20 690.89 734.20C678.04 734.20 667.63 741.05 667.63 749.49C667.63 757.93 678.04 764.78 690.89 764.78Z"
+                    fill="#FDCB40"
+                  />
+                </g>
+              </g>
+            </g>
+          </svg>
         </div>
       </section>
 
-      {/* Section 4: Come Build With Us */}
-      <section id="come-build-with-us" className="px-5 lg:px-[3.125rem] py-16 lg:py-24">
-        <div>
-          <h2 className="title-2 text-[#fd4401]">Come Build With Us</h2>
+      {/* Section 5: Job Openings Grid (Exact Reference Layout & Cards) */}
+      <section
+        id="job-openings"
+        className="grid grid-cols-3 gap-5 px-5 lg:px-[10.5625rem] pt-16 lg:pt-24 pb-[5.3125rem] lg:pb-[15.75rem]"
+      >
+        <div className="col-start-1 col-span-3 max-lg:mt-4 lg:col-span-2 mb-6">
+          <SplitScale as="h2" mode="lines" lines={['Job openings']} className="title-1 text-[#fd4401]" />
+        </div>
+        <div className="col-start-1 col-span-3 lg:col-span-3" />
+
+        {CAREER_ROLES.map((role) => {
+          const isSelected = selectedRole?.id === role.id;
+          return (
+            <div
+              key={role.id}
+              className="group col-span-3 lg:col-span-1 bg-white corners-small p-[1.875rem] flex flex-col items-start text-left shadow-xs hover:shadow-md transition-shadow"
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedRole(isSelected ? null : role)}
+                aria-expanded={isSelected}
+                className="flex w-full justify-between items-center gap-4 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2668fd] rounded-lg"
+              >
+                <span className="title-5 text-[#2668fd]">{role.title}</span>
+                <span className="btn-round !bg-[#f3efe0] !min-w-[2.8125rem] !min-h-[2.8125rem] !w-[2.8125rem] !h-[2.8125rem] shrink-0 transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-12">
+                  <svg width="19" height="15" viewBox="0 0 19 15" fill="none" aria-hidden="true">
+                    <path
+                      d="M1 7.5H17M17 7.5L11.5 2M17 7.5L11.5 13"
+                      stroke="#2668FD"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+              </button>
+              {isSelected && (
+                <div className="mt-5 pt-4 border-t border-black/10 w-full space-y-3">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#fd4401]">
+                    {role.department} · {role.type}
+                  </p>
+                  <p className="text-small text-black/75">{role.summary}</p>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('contact')}
+                    className="inline-block text-small font-bold text-[#2668fd] underline cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2668fd]"
+                  >
+                    Apply for this role →
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        <div className="col-start-1 col-span-3 lg:col-span-1 lg:col-start-1 flex flex-col items-start mt-[4.375rem] lg:mt-24">
+          <span className="text-body font-bold mb-[1.875rem]">Spontaneous Application</span>
+          <p className="text-body mb-[1.875rem] text-black/80">
+            Don&apos;t see the right fit today? We&apos;re always looking for passionate educators and builders. Reach out and we&apos;ll connect when a matching role opens up.
+          </p>
+          <ScallopedButton
+            variant="cta-blue"
+            scrollReveal={false}
+            onClick={() => onNavigate('contact')}
+          >
+            Apply Now
+          </ScallopedButton>
         </div>
       </section>
 

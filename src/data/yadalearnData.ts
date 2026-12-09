@@ -52,6 +52,7 @@ export interface TestimonialItem {
   author: string;
   role: string;
   image: string;
+  imageClass?: string;
   accentStyle: 'quotes' | 'blob';
 }
 
@@ -69,25 +70,29 @@ export const GENERATED_IMAGES = {
   descFamily: '/assets/img/yadalearn-portrait-1.jpg',
   portraitOne: '/assets/img/yadalearn-portrait-1.jpg',
   portraitTwo: '/assets/img/yadalearn-portrait-2.jpg',
+  founderPortrait: '/assets/img/founder-phyu-sin.png',
+  founderPortraitTwo: '/assets/img/founder-phyu-sin-2.webp',
 } as const;
 
 export const TESTIMONIALS: TestimonialItem[] = [
   {
     id: 'test-1',
     quote:
-      '“Lowkey game-changing. I practice the exact class topics with my study buddy afterward so I show up locked in, and my parents stay in the loop instead of guessing in the dark.”',
-    author: 'Jordan S.',
-    role: 'IGCSE & Spanish Student',
-    image: GENERATED_IMAGES.portraitOne,
+      '“Lowkey this whole thing started because education was getting weird. Kids were being shaped in ways their parents couldn’t even see, and teachers were stuck using random video tools that were never built for real teaching. We built YadaLearn to fix that.”',
+    author: 'Phyu sin Yadanar Thein',
+    role: 'Founder, YadaLearn',
+    image: GENERATED_IMAGES.founderPortrait,
+    imageClass: 'object-[50%_20%]',
     accentStyle: 'quotes',
   },
   {
     id: 'test-2',
     quote:
-      '“No borrowing random video tools that were never built for teaching. Here live classes feel legit, students stay engaged, and parents can message me straight up with full transparency.”',
-    author: 'Maya R.',
-    role: 'Certified Language & IGCSE Educator',
-    image: GENERATED_IMAGES.portraitTwo,
+      '“No more guessing games. Teachers run actual live classes, students show up prepared, and parents finally stay in the loop with full transparency instead of being left in the dark. That’s the bridge we’re rebuilding.”',
+    author: 'Phyu sin Yadanar Thein',
+    role: 'Founder, YadaLearn',
+    image: GENERATED_IMAGES.founderPortraitTwo,
+    imageClass: 'object-[50%_34%]',
     accentStyle: 'blob',
   },
 ];
@@ -534,48 +539,112 @@ export const CAREER_BENEFITS: CareerBenefit[] = [
   },
 ];
 
+export interface CareerRole {
+  id: string;
+  title: string;
+  department: string;
+  type: string;
+  summary: string;
+}
+
+export const CAREER_ROLES: CareerRole[] = [
+  {
+    id: 'role-language-educator',
+    title: 'Live Language Educator',
+    department: 'Languages Track',
+    type: 'Remote · Part-Time or Cohort',
+    summary:
+      'Lead energetic live conversation and fluency classes backed by native live translation and Study Buddy follow-up practice.',
+  },
+  {
+    id: 'role-igcse-stem',
+    title: 'IGCSE Sciences & Math Tutor',
+    department: 'IGCSE Prep',
+    type: 'Remote · Flexible Hours',
+    summary:
+      'Teach concept-first IGCSE Maths, Physics, Chemistry, and Biology in small live groups with structured parent visibility.',
+  },
+  {
+    id: 'role-study-buddy',
+    title: 'Curriculum & Study Buddy Lead',
+    department: 'Learning Design',
+    type: 'Remote · Full-Time',
+    summary:
+      'Craft warm, Socratic Study Buddy warm-ups and lesson companions that spark critical thinking instead of spoilers.',
+  },
+  {
+    id: 'role-institution-partner',
+    title: 'School & Academy Onboarding Partner',
+    department: 'Institutions',
+    type: 'Remote · Hybrid Hubs',
+    summary:
+      'Help schools and learning centers bring their educators, classes, and family messaging onto YadaLearn seamlessly.',
+  },
+];
+
 export const FAQ_ITEMS: FAQItem[] = [
   {
     id: 'faq-1',
     category: 'Getting Started',
-    question: 'What kind of classes can students take on YadaLearn?',
+    question: 'Hello! 👋',
     answer:
-      'Students match with real teachers for live 1-on-1 or small-group conversation classes in global languages as well as full IGCSE academic preparation, all running inside purpose-built video classrooms.',
+      'Hey there! How are you doing today? Welcome to YadaLearn. How may I help you?',
   },
   {
     id: 'faq-2',
     category: 'Getting Started',
-    question: 'How does Sound Like You Belong help me stop sounding like a textbook?',
+    question:
+      'Doing good! I keep seeing YadaLearn everywhere right now. What actually inspired the platform, and how does it hit different from regular tutoring?',
     answer:
-      'You get matched with real teachers who schedule live 1-on-1 or small-group video convos focused on real dialogue instead of stale grammar drills. Teachers speak naturally in their language with on-screen translation support if needed, and afterward your study buddy lets you drill those exact same class topics.',
+      'Love that question. Somewhere along the way, school stopped being about flexing real critical thinking and started cutting parents completely out of the picture. We built YadaLearn to close that gap so students, teachers, institutions, and parents all stay locked into one real space instead of kids getting dry memorization while families sit in the dark.',
   },
   {
     id: 'faq-3',
     category: 'Getting Started',
-    question: 'Can schools and learning institutions sign up on YadaLearn?',
+    question:
+      'Okay, that makes a lot of sense. If I lock in for language classes or my IGCSE subjects, how do the live lessons work?',
     answer:
-      'Yes. Institutions can register directly on YadaLearn and use the exact same ecosystem: onboarding their own educators, running live 1-on-1 or small-group classes, giving students AI study buddy follow-ups, and keeping parents connected to every teacher and topic.',
+      'You get matched with real, verified educators who lead live one on one or small group video sessions straight inside YadaLearn with zero messy external links. In language classes, teachers speak naturally while live screen translation backs you up whenever you need it, and IGCSE prep builds real understanding so exam season feels way less stressful.',
   },
   {
     id: 'faq-4',
     category: 'Classes & Study Buddy',
-    question: 'How does the AI Study Buddy actually work?',
+    question:
+      'Everyone keeps talking about the AI Study Buddy too. Is it actually connected to my live classes or just another random chatbot?',
     answer:
-      'Your study buddy helps you warm up before live class and lets you circle back afterward by voice or text on the exact same topics you just covered with your teacher. Instead of giving empty spoilers, it guides real thinking and speaking flow until everything feels natural.',
+      'It is synced straight to your actual live lessons! You can warm up with your Study Buddy before class starts so you show up confident instead of shy, then spin back afterward by voice or text on the exact topics and vocabulary your teacher just covered. Instead of handing out empty spoilers, it nudges real thinking until concepts click naturally.',
   },
   {
     id: 'faq-5',
     category: 'Classes & Study Buddy',
-    question: 'How do parents stay in the loop without sitting in the dark?',
+    question:
+      'My parents always ask what I am actually learning online. How does YadaLearn keep them in the loop without it feeling awkward?',
     answer:
-      'Parent accounts connect directly to student learning so families always know who is teaching their child, what values and subjects are covered, upcoming live class schedules, and real progress, plus direct messaging with educators.',
+      'Parents never have to guess what is going on behind the screen. Once linked, families clearly see which verified teacher leads every session, what topics and values are being reinforced, upcoming class times, and honest learning progress. Plus parents can message your educators directly anytime so home and classroom stay totally aligned.',
   },
   {
     id: 'faq-6',
-    category: 'Classes & Study Buddy',
-    question: 'What tools do teachers get on YadaLearn?',
+    category: 'Getting Started',
+    question:
+      'Wait, can entire schools, academies, or tutoring centers sign up and run their classes on YadaLearn too?',
     answer:
-      'Teachers get built-in live video classrooms with screen sharing, live translation support, small-group or 1-on-1 scheduling, student progress tracking, and direct messaging with both students and connected parents.',
+      'Yes, for sure! Schools and learning academies can register directly on YadaLearn and run their whole teaching workflow in one spot. They can bring their own educators onboard, host live one on one or group classes, plug every student into Study Buddy practice, and keep parents transparently updated.',
+  },
+  {
+    id: 'faq-7',
+    category: 'Classes & Study Buddy',
+    question:
+      'What about teachers on the platform? Do they still have to juggle random video links, calendars, and group chats on their own?',
+    answer:
+      'Not at all. Teachers get built in HD video classrooms crafted specifically for teaching, complete with live translation support, easy scheduling for private or squad cohorts, student progress insights, and direct messaging with both learners and parents inside one unified workspace.',
+  },
+  {
+    id: 'faq-8',
+    category: 'Getting Started',
+    question:
+      'Honestly, that clears up pretty much everything I was wondering. How do we jump in and get started today?',
+    answer:
+      'It takes less than a minute! Just tap Contact Us below or hit Get Started, let us know if you are joining as a student, parent, educator, or institution, and our team will match you with the right track and teachers right away.',
   },
 ];
 

@@ -140,7 +140,7 @@ export const LottieAnimation = React.forwardRef<LottieAnimationHandle, LottieAni
       });
 
       const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const shouldAutoplay = !prefersReduced && (autoplay || active === true);
+      const shouldAutoplay = !prefersReduced && !useTrigger && (autoplay || active === true);
 
       fetchLottieAnimationData(path).then((rawData) => {
         if (cancelled || !container || !rawData) return;
@@ -171,6 +171,7 @@ export const LottieAnimation = React.forwardRef<LottieAnimationHandle, LottieAni
         };
 
         anim.addEventListener('data_ready', handleDataReady);
+        anim.addEventListener('DOMLoaded', handleDataReady);
         if (anim.isLoaded) {
           handleDataReady();
         }
@@ -184,6 +185,7 @@ export const LottieAnimation = React.forwardRef<LottieAnimationHandle, LottieAni
         if (anim) {
           if (handleDataReady) {
             anim.removeEventListener('data_ready', handleDataReady);
+            anim.removeEventListener('DOMLoaded', handleDataReady);
           }
           anim.destroy();
           anim = null;
@@ -191,7 +193,7 @@ export const LottieAnimation = React.forwardRef<LottieAnimationHandle, LottieAni
         animRef.current = null;
         isLoadedRef.current = false;
       };
-    }, [path, renderer, loop, autoplay, active === undefined]);
+    }, [path, renderer, loop, autoplay, useTrigger, active === undefined]);
 
     // Reactively sync `active` prop when controlled externally
     useEffect(() => {
@@ -222,6 +224,7 @@ export const LottieAnimation = React.forwardRef<LottieAnimationHandle, LottieAni
       if (prefersReduced) return;
 
       let st: ScrollTrigger | null = null;
+      let rafId = 0;
       let cancelled = false;
 
       readyPromiseRef.current.then(() => {
@@ -235,13 +238,27 @@ export const LottieAnimation = React.forwardRef<LottieAnimationHandle, LottieAni
           onLeave: () => stop(),
           onLeaveBack: () => stop(),
         });
+        st.refresh();
         if (st.isActive) {
           play();
+        } else {
+          stop();
         }
+        rafId = requestAnimationFrame(() => {
+          if (!cancelled && st) {
+            st.refresh();
+            if (st.isActive) {
+              play();
+            } else {
+              stop();
+            }
+          }
+        });
       });
 
       return () => {
         cancelled = true;
+        if (rafId) cancelAnimationFrame(rafId);
         st?.kill();
       };
     }, [useTrigger, path, play, stop]);

@@ -12,7 +12,7 @@ interface FaqScrollChatProps {
   onContactClick: () => void;
 }
 
-const MESSAGE_TIMES = ['09:41', '09:42', '09:43', '09:44', '09:45', '09:46'];
+const MESSAGE_TIMES = ['09:41', '09:42', '09:43', '09:44', '09:45', '09:46', '09:47', '09:48'];
 
 function renderAnimatedHeadline(lines: string[]) {
   return lines.map((line, lineIdx) => (
@@ -383,7 +383,7 @@ export const FaqScrollChat: React.FC<FaqScrollChatProps> = ({ onContactClick }) 
       ScrollTrigger.create({
         trigger: pinStage,
         start: 'top top',
-        end: () => `+=${totalItems * 820}`,
+        end: () => `+=${totalItems * 720}`,
         pin: true,
         anticipatePin: 1,
         invalidateOnRefresh: true,
@@ -407,9 +407,9 @@ export const FaqScrollChat: React.FC<FaqScrollChatProps> = ({ onContactClick }) 
         const diff = targetProgress - displayProgress;
 
         if (Math.abs(diff) > 0.0002) {
-          // Cap max progression speed (~0.24 progress/sec -> ~0.7s minimum per full Q&A if fast-scrolled)
+          // Cap max progression speed (~0.20 progress/sec)
           // while tracking slow scrolling 1:1 with zero lag.
-          const maxStep = (diff > 0 ? 0.24 : 0.36) * dt;
+          const maxStep = (diff > 0 ? 0.20 : 0.34) * dt;
           const step = Math.abs(diff) <= maxStep ? diff : Math.sign(diff) * maxStep;
           displayProgress += step;
           renderTimeline(displayProgress, diff >= 0 ? 1 : -1);
@@ -471,10 +471,6 @@ export const FaqScrollChat: React.FC<FaqScrollChatProps> = ({ onContactClick }) 
           >
             {renderAnimatedHeadline(['MOST COMMON', 'QUESTIONS'])}
           </h1>
-
-          <p className="mt-3 max-w-md text-sm sm:text-base font-semibold text-[#02351C]/80 leading-relaxed">
-            Scroll down steadily as each question and reply unfolds message by message.
-          </p>
         </header>
       </div>
 
