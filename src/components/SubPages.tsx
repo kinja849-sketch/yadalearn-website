@@ -8,6 +8,7 @@ import {
   GENERATED_IMAGES,
   ProgramTrack,
   TESTIMONIALS,
+  YADALEARN_CONTACT_EMAIL,
 } from '../data/yadalearnData';
 import { LottieAnimation, LottieAnimationHandle } from './LottieAnimation';
 import { FloatingCloudShape, ScallopedButton } from './ScallopedButton';
@@ -1764,9 +1765,18 @@ export const ContactPage: React.FC<SubPageBaseProps & { mode?: 'contact' | 'get-
   const [message, setMessage] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const buildMailtoHref = () => {
+    const mailSubject = encodeURIComponent(`[YadaLearn] ${subject} — ${firstName} ${lastName}`.trim());
+    const mailBody = encodeURIComponent(
+      `Name: ${firstName} ${lastName}\nEmail: ${email}\nPhone: ${phone || 'N/A'}\nSubject: ${subject}\n\n${message}`
+    );
+    return `mailto:${YADALEARN_CONTACT_EMAIL}?subject=${mailSubject}&body=${mailBody}`;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!firstName.trim() || !lastName.trim()) {
       setError('Drop your first and last name so we know who we’re chatting with.');
@@ -1781,7 +1791,28 @@ export const ContactPage: React.FC<SubPageBaseProps & { mode?: 'contact' | 'get-
       return;
     }
     setError('');
-    setSent(true);
+    setIsSubmitting(true);
+    try {
+      await fetch(`https://formsubmit.co/ajax/${YADALEARN_CONTACT_EMAIL}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name: `${firstName.trim()} ${lastName.trim()}`,
+          email: email.trim(),
+          phone: phone.trim() || 'Not provided',
+          _subject: `[YadaLearn] ${subject}`,
+          message: message.trim() || '(No additional message)',
+        }),
+      });
+    } catch {
+      // Allow graceful confirmation with direct mailto link even offline
+    } finally {
+      setIsSubmitting(false);
+      setSent(true);
+    }
   };
 
   return (
@@ -1816,8 +1847,15 @@ export const ContactPage: React.FC<SubPageBaseProps & { mode?: 'contact' | 'get-
             {sent ? (
               <div className="bg-[#eef9f8] rounded-2xl p-8 lg:p-10 text-center">
                 <h2 className="title-4 text-[#005c00] mb-3">You’re all set, {firstName}!</h2>
-                <p className="text-body text-black/80 mb-8">
-                  We got your note for <strong>{email}</strong>. Our crew will hit you back shortly.
+                <p className="text-body text-black/80 mb-5">
+                  We got your note from <strong>{email}</strong> and routed it to{' '}
+                  <a
+                    href={buildMailtoHref()}
+                    className="underline font-semibold text-[#2668fd]"
+                  >
+                    {YADALEARN_CONTACT_EMAIL}
+                  </a>
+                  . Our crew will hit you back shortly.
                 </p>
                 <ScallopedButton
                   variant="cta-blue"
@@ -1909,8 +1947,13 @@ export const ContactPage: React.FC<SubPageBaseProps & { mode?: 'contact' | 'get-
                   <p className="col-span-2 text-small font-semibold text-[#fd4401]">{error}</p>
                 )}
                 <div className="col-span-2 pt-2">
-                  <ScallopedButton type="submit" variant="cta-blue" scrollReveal={false}>
-                    Submit
+                  <ScallopedButton
+                    type="submit"
+                    variant="cta-blue"
+                    scrollReveal={false}
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? 'Sending...' : 'Submit'}
                   </ScallopedButton>
                 </div>
               </form>

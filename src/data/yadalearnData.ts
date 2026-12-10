@@ -56,6 +56,8 @@ export interface TestimonialItem {
   accentStyle: 'quotes' | 'blob';
 }
 
+export const YADALEARN_CONTACT_EMAIL = 'yadalearnapp@gmail.com';
+
 export const GENERATED_IMAGES = {
   languagesTrack: '/assets/img/yadalearn-story-hero.jpg',
   institutionsTrack: '/assets/img/yadalearn-community.jpg',

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { PROGRAM_TRACKS, ProgramTrack } from '../data/yadalearnData';
+import { PROGRAM_TRACKS, ProgramTrack, YADALEARN_CONTACT_EMAIL } from '../data/yadalearnData';
 import { BrandMark } from './BrandMark';
 import { LottieAnimation, LottiePatternMask } from './LottieAnimation';
 import {
@@ -414,6 +414,12 @@ export const NextStopAndFooter: React.FC<NextStopAndFooterProps> = ({
               >
                 Support &amp; Inquiries
               </button>
+              <a
+                href={`mailto:${YADALEARN_CONTACT_EMAIL}`}
+                className="text-small text-black underline cursor-pointer hover:text-[#2668fd]"
+              >
+                {YADALEARN_CONTACT_EMAIL}
+              </a>
               <span className="text-small text-black opacity-60 mt-1">2026 © YadaLearn</span>
             </div>
           </div>
