@@ -507,6 +507,10 @@
   display: block;
 }
 
+.preloader-lottie-unclipped svg {
+  overflow: visible !important;
+}
+
 /* ============================================================================
  * Scroll-Triggered Conversational FAQ (Vicalary-style 4-stage state machine)
  * Palette: Deep Forest (#023E21 / #037D43), Lime (#85C431), Yellow (#F7F15C), Off-white (#F4F4F2)

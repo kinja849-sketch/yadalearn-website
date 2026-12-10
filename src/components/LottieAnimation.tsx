@@ -57,6 +57,7 @@ interface LottieAnimationProps {
   active?: boolean;
   useTrigger?: boolean;
   onIsPlayingChange?: (playing: boolean) => void;
+  transformData?: (data: Record<string, unknown>) => Record<string, unknown>;
 }
 
 export const LottieAnimation = React.forwardRef<LottieAnimationHandle, LottieAnimationProps>(
@@ -71,6 +72,7 @@ export const LottieAnimation = React.forwardRef<LottieAnimationHandle, LottieAni
       active,
       useTrigger = false,
       onIsPlayingChange,
+      transformData,
     },
     ref
   ) {
@@ -147,12 +149,15 @@ export const LottieAnimation = React.forwardRef<LottieAnimationHandle, LottieAni
 
         container.innerHTML = '';
 
+        const clonedData = cloneAnimationData(rawData);
+        const animationData = transformData ? transformData(clonedData) : clonedData;
+
         anim = lottie.loadAnimation({
           container,
           renderer,
           loop,
           autoplay: shouldAutoplay,
-          animationData: cloneAnimationData(rawData),
+          animationData,
           rendererSettings:
             renderer === 'svg'
               ? { preserveAspectRatio, progressiveLoad: false }

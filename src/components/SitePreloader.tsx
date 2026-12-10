@@ -33,10 +33,10 @@ function getYadaLearnBallTexture(): Promise<string> {
           const cy = size / 2;
           const radius = size / 2 - 2;
 
-          // 1. Measure tight non-white bounding box of the official YadaLearn logo
+          // 1. Measure tight non-transparent bounding box of the balloon YadaLearn emblem
           const probe = document.createElement('canvas');
-          probe.width = img.naturalWidth || 554;
-          probe.height = img.naturalHeight || 450;
+          probe.width = img.naturalWidth || 413;
+          probe.height = img.naturalHeight || 314;
           const pCtx = probe.getContext('2d');
           let sx = 0;
           let sy = 0;
@@ -53,11 +53,7 @@ function getYadaLearnBallTexture(): Promise<string> {
             for (let y = 0; y < probe.height; y++) {
               for (let x = 0; x < probe.width; x++) {
                 const i = (y * probe.width + x) * 4;
-                const r = data[i];
-                const g = data[i + 1];
-                const b = data[i + 2];
-                const a = data[i + 3];
-                if (a > 24 && (r < 245 || g < 245 || b < 245)) {
+                if (data[i + 3] > 24) {
                   if (x < minX) minX = x;
                   if (y < minY) minY = y;
                   if (x > maxX) maxX = x;
@@ -66,10 +62,10 @@ function getYadaLearnBallTexture(): Promise<string> {
               }
             }
             if (maxX > minX && maxY > minY) {
-              sx = Math.max(0, minX - 4);
-              sy = Math.max(0, minY - 4);
-              sw = Math.min(probe.width - sx, maxX - minX + 8);
-              sh = Math.min(probe.height - sy, maxY - minY + 8);
+              sx = Math.max(0, minX - 2);
+              sy = Math.max(0, minY - 2);
+              sw = Math.min(probe.width - sx, maxX - minX + 4);
+              sh = Math.min(probe.height - sy, maxY - minY + 4);
             }
           }
 
@@ -79,7 +75,7 @@ function getYadaLearnBallTexture(): Promise<string> {
           canvas.height = size;
           const ctx = canvas.getContext('2d');
           if (!ctx) {
-            resolve('/yadalearn-logo.png');
+            resolve('/assets/img/yadalearn-balloon-emblem.webp');
             return;
           }
 
@@ -146,19 +142,16 @@ function getYadaLearnBallTexture(): Promise<string> {
           ctx.arc(cx, cy, radius * 0.78, 0, Math.PI * 2);
           ctx.stroke();
 
-          // Official YadaLearn emblem centered on the ball face; multiply removes any white canvas surround cleanly
-          const maxLogoW = size * 0.64;
-          const maxLogoH = size * 0.54;
+          // Official 3D balloon YadaLearn emblem centered on the transparent sphere face
+          const maxLogoW = size * 0.66;
+          const maxLogoH = size * 0.56;
           const logoScale = Math.min(maxLogoW / sw, maxLogoH / sh);
           const drawW = sw * logoScale;
           const drawH = sh * logoScale;
           const drawX = cx - drawW / 2;
-          const drawY = cy - drawH / 2 + 4;
+          const drawY = cy - drawH / 2 + 2;
 
-          ctx.save();
-          ctx.globalCompositeOperation = 'multiply';
           ctx.drawImage(img, sx, sy, sw, sh, drawX, drawY, drawW, drawH);
-          ctx.restore();
 
           // Spherical 3D top-left specular glow + subtle rim curvature shading
           const shineGrad = ctx.createRadialGradient(
@@ -169,7 +162,7 @@ function getYadaLearnBallTexture(): Promise<string> {
             cy - radius * 0.25,
             radius * 0.62
           );
-          shineGrad.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
+          shineGrad.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
           shineGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
           ctx.fillStyle = shineGrad;
           ctx.fillRect(0, 0, size, size);
@@ -191,14 +184,14 @@ function getYadaLearnBallTexture(): Promise<string> {
           const webpUrl = canvas.toDataURL('image/webp', 0.92);
           resolve(webpUrl.startsWith('data:image/webp') ? webpUrl : canvas.toDataURL('image/png'));
         } catch {
-          resolve('/yadalearn-logo.png');
+          resolve('/assets/img/yadalearn-balloon-emblem.webp');
         }
       };
-      img.onerror = () => resolve('/yadalearn-logo.png');
-      img.src = '/yadalearn-logo.png';
+      img.onerror = () => resolve('/assets/img/yadalearn-balloon-emblem.webp');
+      img.src = '/assets/img/yadalearn-balloon-emblem.webp';
     });
   }
-  return cachedBallTexturePromise ?? Promise.resolve('/yadalearn-logo.png');
+  return cachedBallTexturePromise ?? Promise.resolve('/assets/img/yadalearn-balloon-emblem.webp');
 }
 
 if (typeof window !== 'undefined') {
@@ -228,8 +221,9 @@ function buildYadaLearnBallPreloaderData(
   const data = {
     ...rawData,
     assets: [...rawData.assets],
+    // Remove layer 4 (duplicate final net hold) and layer 21 (`shine 2` full-canvas blur veil)
     layers: rawData.layers
-      .filter((l: LottieLayer) => l.ind !== 4)
+      .filter((l: LottieLayer) => l.ind !== 4 && l.ind !== 21)
       .map((l: LottieLayer) => (l.ind === 5 ? { ...l, op: 545 } : l)),
     op: 536,
   } as Record<string, any>;
@@ -304,6 +298,7 @@ function buildYadaLearnBallPreloaderData(
   }
 
   // 3. Patch Asset 3 (`Desktop - 22`, the net scene):
+  //    - Remove `shine` (ind 7) which uses massive multi-pass Gaussian blurs creating a visible frosted container box
   //    - Use `5_net` for Layer 9 (`Frame 6`)
   //    - Rebound impact squash `[171, 104]` smoothly back into a crisp sphere `[138, 138]` as spin settles
   //    - Hold `Null 2` stationary so the net & YadaLearn ball stay centered on screen
@@ -312,79 +307,61 @@ function buildYadaLearnBallPreloaderData(
     const origNetComp = data.assets[netCompIdx];
     const netComp = {
       ...origNetComp,
-      layers: origNetComp.layers.map((l: LottieLayer) => {
-        if (l.ind === 1 && l.ks) {
-          return { ...l, ks: { ...l.ks, p: { a: 0, k: [720, 512] } } };
-        }
-        if (l.ind === 9) {
-          return {
-            ...l,
-            refId: '5_net',
-            ks: l.ks
-              ? {
-                  ...l.ks,
-                  s: {
-                    a: 1,
-                    k: [
-                      {
-                        t: 9.997,
-                        s: [197.044, 95.633, 100],
-                        i: { x: [0, 0, 0.667], y: [1, 1, 1] },
-                        o: { x: [0.167, 0.167, 0.167], y: [0.167, 0.167, 1] },
-                      },
-                      {
-                        t: 48,
-                        s: [168, 108, 100],
-                        i: { x: [0.42, 0.42, 0.667], y: [1, 1, 1] },
-                        o: { x: [0.25, 0.25, 0.167], y: [0, 0, 0] },
-                      },
-                      {
-                        t: 74,
-                        s: [138, 138, 100],
-                      },
-                    ],
-                  },
-                }
-              : l.ks,
-          };
-        }
-        if (l.ind === 7 && l.ks) {
-          return {
-            ...l,
-            ks: {
-              ...l.ks,
-              s: {
-                a: 1,
-                k: [
-                  {
-                    t: 48,
-                    s: [55.055, 96.39, 100],
-                    i: { x: [0.42, 0.42, 0.667], y: [1, 1, 1] },
-                    o: { x: [0.25, 0.25, 0.167], y: [0, 0, 0] },
-                  },
-                  { t: 74, s: [72, 72, 100] },
-                ],
+      layers: origNetComp.layers
+        .filter((l: LottieLayer) => l.ind !== 7)
+        .map((l: LottieLayer) => {
+          if (l.ind === 1 && l.ks) {
+            return { ...l, ks: { ...l.ks, p: { a: 0, k: [720, 512] } } };
+          }
+          if (l.ind === 9) {
+            return {
+              ...l,
+              refId: '5_net',
+              ks: l.ks
+                ? {
+                    ...l.ks,
+                    s: {
+                      a: 1,
+                      k: [
+                        {
+                          t: 9.997,
+                          s: [197.044, 95.633, 100],
+                          i: { x: [0, 0, 0.667], y: [1, 1, 1] },
+                          o: { x: [0.167, 0.167, 0.167], y: [0.167, 0.167, 1] },
+                        },
+                        {
+                          t: 48,
+                          s: [168, 108, 100],
+                          i: { x: [0.42, 0.42, 0.667], y: [1, 1, 1] },
+                          o: { x: [0.25, 0.25, 0.167], y: [0, 0, 0] },
+                        },
+                        {
+                          t: 74,
+                          s: [138, 138, 100],
+                        },
+                      ],
+                    },
+                  }
+                : l.ks,
+            };
+          }
+          if (l.ind === 8 && l.ks) {
+            return {
+              ...l,
+              ks: {
+                ...l.ks,
+                o: {
+                  a: 1,
+                  k: [
+                    { t: 56, s: [100], i: { x: [0.667], y: [1] }, o: { x: [0.333], y: [0] } },
+                    { t: 74, s: [18] },
+                  ],
+                },
               },
-            },
-          };
-        }
-        if (l.ind === 8 && l.ks) {
-          return {
-            ...l,
-            ks: {
-              ...l.ks,
-              o: {
-                a: 1,
-                k: [
-                  { t: 56, s: [100], i: { x: [0.667], y: [1] }, o: { x: [0.333], y: [0] } },
-                  { t: 74, s: [18] },
-                ],
-              },
-            },
-          };
-        }
-        return l;
-      }),
+            };
+          }
+          return l;
+        }),
     };
     data.assets[netCompIdx] = netComp;
   }
@@ -657,6 +634,30 @@ export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete, onPrep
         });
         anim.setSubframe(false);
 
+        // Remove Lottie's 1440x1024 viewport/precomp clipPaths so vectors blend seamlessly into the full-bleed backdrop
+        const lottieSvg = svgContainer.querySelector('svg');
+        if (lottieSvg) {
+          lottieSvg.style.overflow = 'visible';
+          const boxClipIds = new Set<string>();
+          lottieSvg.querySelectorAll('clipPath').forEach((cp) => {
+            const rect = cp.querySelector('rect');
+            if (
+              rect &&
+              rect.getAttribute('width') === '1440' &&
+              rect.getAttribute('height') === '1024'
+            ) {
+              const id = cp.getAttribute('id');
+              if (id) boxClipIds.add(`url(#${id})`);
+            }
+          });
+          lottieSvg.querySelectorAll('g[clip-path]').forEach((g) => {
+            const attr = g.getAttribute('clip-path') || '';
+            if (boxClipIds.size === 0 || boxClipIds.has(attr)) {
+              g.removeAttribute('clip-path');
+            }
+          });
+        }
+
         const totalFrames = Math.max(1, Math.floor(anim.totalFrames || 536) - 1);
         const playhead = { frame: 0 };
         let lastRenderedFrame = 0;
@@ -854,35 +855,35 @@ export const SitePreloader: React.FC<SitePreloaderProps> = ({ onComplete, onPrep
         {/* Full-viewport uncropped vector animation */}
         <div
           ref={svgContainerRef}
-          className="absolute inset-0 w-full h-full flex items-center justify-center origin-center z-20 lottie-clean"
+          className="absolute inset-0 w-full h-full flex items-center justify-center origin-center z-20 lottie-clean preloader-lottie-unclipped"
         />
 
-        {/* Centered Platform Name & Slogan Reveal after the preloader animation ends */}
+        {/* Centered Balloon Brand Lockup & Slogan Reveal after the preloader animation ends */}
         <div
           ref={brandLockupRef}
-          className="absolute inset-0 flex items-center justify-center px-6 text-center pointer-events-none z-30 opacity-0"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-4 sm:gap-5 px-6 text-center pointer-events-none z-30 opacity-0"
         >
-          <p
-            className="max-w-4xl font-extrabold tracking-[-0.03em] leading-[1.12] text-[2.25rem] sm:text-[3.5rem] lg:text-[4.25rem]"
+          <span
+            ref={nameRef}
+            className="inline-flex items-center justify-center opacity-0 will-change-transform"
+          >
+            <img
+              src="/assets/img/yadalearn-balloon-lockup.webp"
+              alt="YadaLearn"
+              className="h-[3.75rem] sm:h-[5.25rem] lg:h-[6.75rem] w-auto object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.12)]"
+            />
+          </span>
+          <span
+            ref={sloganRef}
+            className="inline-block max-w-4xl font-extrabold tracking-[-0.03em] leading-[1.12] text-[1.75rem] sm:text-[2.75rem] lg:text-[3.5rem] text-[#2668FD] opacity-0 will-change-transform"
             style={{
               fontFamily: 'var(--font-sans)',
               paintOrder: 'stroke fill',
-              WebkitTextStroke: '0.12em #F3EFE2',
+              WebkitTextStroke: '0.14em #F3EFE2',
             }}
           >
-            <span
-              ref={nameRef}
-              className="inline-block text-[#111827] opacity-0 will-change-transform mr-2 sm:mr-3"
-            >
-              YadaLearn:
-            </span>
-            <span
-              ref={sloganRef}
-              className="inline-block text-[#2668FD] opacity-0 will-change-transform"
-            >
-              Every Lesson a Treasure
-            </span>
-          </p>
+            Every Lesson a Treasure
+          </span>
         </div>
       </div>
 

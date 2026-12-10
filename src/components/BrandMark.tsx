@@ -7,52 +7,32 @@ interface BrandMarkProps {
 }
 
 /**
- * Official YadaLearn logo (`/public/yadalearn-logo.png`).
- * Placed unboxed on the page, transitioning smoothly in color across scroll sections.
+ * Official 3D twisted-balloon YadaLearn emblem & wordmark lockup
+ * (`/assets/img/yadalearn-balloon-lockup.webp`), placed unboxed on the page.
  */
 export const BrandMark: React.FC<BrandMarkProps> = ({
   className = '',
   size = 'header',
-  accentColor = '#2668fd',
 }) => {
   if (size === 'footer') {
     return (
-      <div className={`select-none flex items-center gap-[1.125rem] lg:gap-[1.75rem] ${className}`}>
+      <div className={`select-none flex items-center ${className}`}>
         <img
-          src="/yadalearn-logo.png"
-          alt="YadaLearn official emblem"
-          className="w-[4.25rem] h-[4.25rem] sm:w-[5.25rem] sm:h-[5.25rem] lg:w-[7.5rem] lg:h-[7.5rem] object-contain shrink-0 rounded-full"
+          src="/assets/img/yadalearn-balloon-lockup.webp"
+          alt="YadaLearn"
+          className="w-full max-w-[21rem] sm:max-w-[29rem] lg:max-w-[40rem] xl:max-w-[46rem] h-auto object-contain shrink-0 drop-shadow-[0_4px_12px_rgba(0,0,0,0.12)]"
         />
-        <span
-          className="font-extrabold tracking-[-0.03em] leading-none"
-          style={{
-            fontFamily: 'var(--font-sans)',
-            fontSize: 'clamp(2.5rem, 6.4vw, 6.2rem)',
-            color: accentColor,
-          }}
-        >
-          YadaLearn
-        </span>
       </div>
     );
   }
 
   return (
-    <div className={`inline-flex items-center gap-[0.625rem] select-none ${className}`}>
+    <div className={`inline-flex items-center select-none ${className}`}>
       <img
-        src="/yadalearn-logo.png"
-        alt="YadaLearn official emblem"
-        className="w-auto h-[1.9375rem] lg:h-[2.625rem] object-contain shrink-0 rounded-full"
+        src="/assets/img/yadalearn-balloon-lockup.webp"
+        alt="YadaLearn"
+        className="w-auto h-[2.25rem] sm:h-[2.6rem] lg:h-[3.15rem] object-contain shrink-0 drop-shadow-[0_2px_6px_rgba(0,0,0,0.18)]"
       />
-      <span
-        className="text-[1.35rem] lg:text-[1.75rem] font-extrabold tracking-[-0.03em] leading-none whitespace-nowrap transition-colors duration-500"
-        style={{
-          fontFamily: 'var(--font-sans)',
-          color: accentColor,
-        }}
-      >
-        YadaLearn
-      </span>
     </div>
   );
 };

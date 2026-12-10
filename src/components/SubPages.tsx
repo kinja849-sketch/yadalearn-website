@@ -111,6 +111,145 @@ export const OurStoryPage: React.FC<SubPageBaseProps> = ({
   onSelectTrack,
   onOpenModal,
 }) => {
+  const storySceneRef = useRef<HTMLDivElement>(null);
+  const storyHeliParallaxRef = useRef<HTMLDivElement>(null);
+  const storyButterflyParallaxRef = useRef<HTMLDivElement>(null);
+  const storyButterfly2ParallaxRef = useRef<HTMLDivElement>(null);
+  const heliLottieRef = useRef<LottieAnimationHandle>(null);
+  const butterflyLottieRef = useRef<LottieAnimationHandle>(null);
+  const butterfly2LottieRef = useRef<LottieAnimationHandle>(null);
+  const flowersCornerRef = useRef<LottieAnimationHandle>(null);
+  const [isStoryInView, setIsStoryInView] = useState(false);
+
+  useEffect(() => {
+    const sceneEl = storySceneRef.current;
+    if (!sceneEl) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        sceneEl,
+        { clipPath: 'polygon(0% 20%, 0% 80%, 100% 80%, 100% 0%)' },
+        {
+          clipPath: 'polygon(0% 0%, 0% 90%, 100% 100%, 100% 0%)',
+          ease: 'none',
+          scrollTrigger: {
+            trigger: sceneEl,
+            start: 'top bottom',
+            end: 'center 55%',
+            scrub: true,
+          },
+        }
+      );
+
+      gsap.set('.story-illu-group', { scale: 0, transformOrigin: 'center center' });
+      gsap.to('.story-illu-group', {
+        scale: 1,
+        ease: 'elastic.out(1.1, 1)',
+        duration: 1,
+        delay: 0.4,
+        stagger: 0.1,
+        scrollTrigger: {
+          trigger: sceneEl,
+          start: 'top 80%',
+          end: 'bottom top',
+          toggleActions: 'play reverse play reverse',
+        },
+      });
+
+      if (storyHeliParallaxRef.current) {
+        gsap.fromTo(
+          storyHeliParallaxRef.current,
+          { yPercent: -10 },
+          {
+            yPercent: 10,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sceneEl,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+            },
+          }
+        );
+      }
+
+      if (storyButterflyParallaxRef.current) {
+        gsap.fromTo(
+          storyButterflyParallaxRef.current,
+          { yPercent: -6 },
+          {
+            yPercent: 6,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sceneEl,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+            },
+          }
+        );
+      }
+
+      if (storyButterfly2ParallaxRef.current) {
+        gsap.fromTo(
+          storyButterfly2ParallaxRef.current,
+          { yPercent: 8 },
+          {
+            yPercent: -6,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sceneEl,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+            },
+          }
+        );
+      }
+
+      const st = ScrollTrigger.create({
+        trigger: sceneEl,
+        start: 'top bottom',
+        end: 'bottom top',
+        onEnter: () => setIsStoryInView(true),
+        onEnterBack: () => setIsStoryInView(true),
+        onLeave: () => setIsStoryInView(false),
+        onLeaveBack: () => setIsStoryInView(false),
+      });
+      if (st.isActive) {
+        setIsStoryInView(true);
+      }
+    });
+
+    const rafId = requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => {
+      cancelAnimationFrame(rafId);
+      ctx.revert();
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const handles = [
+      heliLottieRef.current,
+      butterflyLottieRef.current,
+      butterfly2LottieRef.current,
+      flowersCornerRef.current,
+    ];
+
+    const sync = async () => {
+      await Promise.all(handles.map((h) => h?.ready));
+      if (cancelled) return;
+      handles.forEach((h) => (isStoryInView ? h?.play() : h?.stop()));
+    };
+
+    sync();
+    return () => {
+      cancelled = true;
+      handles.forEach((h) => h?.stop());
+    };
+  }, [isStoryInView]);
+
   return (
     <div className="w-full bg-[#f3efe0] text-black overflow-x-clip">
       {/* Section 1: Our Story Hero (Yellow Stage + Flower Garden SVG + Perched Girl-Flower Lottie) */}
@@ -191,13 +330,13 @@ export const OurStoryPage: React.FC<SubPageBaseProps> = ({
         </div>
       </section>
 
-      {/* Section 3: Panoramic Story Illustration Band (`1444x1089` Layered Photo + #FFC800 Yellow Scene + Lotties + Crisp Foreground Cutout) */}
-      <section className="relative w-full overflow-x-clip">
+      {/* Section 3: Panoramic Story Illustration Band (`LineImageStory` Layered Photo + #FFC800 Yellow Canopy + Scroll-Triggered Lotties + Crisp Foreground Cutout) */}
+      <section className="relative w-full overflow-x-clip before:content-[''] before:absolute before:bottom-0 before:left-0 before:w-full before:h-[50%] before:bg-[#f3efe0]">
         <div
-          style={{ clipPath: 'polygon(0% 10%, 0% 92%, 100% 98%, 100% 0%)' }}
+          ref={storySceneRef}
           className="relative w-full overflow-hidden"
         >
-          {/* Layer 0: Base 1444x1089 photo + organic #FFC800 yellow swoop cleanly behind subjects */}
+          {/* Layer 0: Base 1444x1089 photo + sweeping #FFC800 yellow canopy cleanly framing Lotties behind subjects */}
           <svg
             width="1444"
             height="1089"
@@ -211,36 +350,64 @@ export const OurStoryPage: React.FC<SubPageBaseProps> = ({
               href="/assets/img/our-story-custom.png"
               preserveAspectRatio="none"
             />
-            <path
-              d="M470 -10 C295 60 255 260 345 455 C405 585 335 760 325 1089 L645 1089 C605 900 720 695 795 485 C860 305 1035 285 1135 385 C1225 475 1300 320 1345 -10 Z"
-              fill="#FFC800"
-            />
+            <g className="story-illu-group" style={{ transformBox: 'fill-box' }}>
+              <path
+                d="M145 -15 C95 140 125 340 275 435 C375 500 355 680 325 1095 L650 1095 C630 820 755 560 950 480 C1105 415 1275 475 1355 265 C1400 145 1415 35 1420 -15 Z"
+                fill="#FFC800"
+              />
+            </g>
           </svg>
 
-          {/* Layer 1: Lotties flowing inside & along the yellow scene at original proportions */}
+          {/* Layer 1: Scroll-triggered & parallaxed Lotties strictly behind foreground subjects (`z-10` under `z-[12]`) */}
+          <div
+            ref={storyHeliParallaxRef}
+            className="absolute top-[9%] left-[7%] w-[24%] h-auto z-10 pointer-events-none"
+          >
+            <LottieAnimation
+              ref={heliLottieRef}
+              path="/assets/lottie/0Our-Story/helicopter.json"
+              renderer="svg"
+              loop
+              autoplay={false}
+              className="story-illu-group w-full h-auto opacity-100"
+            />
+          </div>
+          <div
+            ref={storyButterfly2ParallaxRef}
+            className="absolute top-[4%] left-[51%] w-[21%] h-auto z-10 pointer-events-none"
+          >
+            <LottieAnimation
+              ref={butterfly2LottieRef}
+              path="/assets/lottie/0Our-Story/butterfly-2.json"
+              renderer="svg"
+              loop
+              autoplay={false}
+              className="story-illu-group w-full h-auto opacity-100"
+            />
+          </div>
+          <div
+            ref={storyButterflyParallaxRef}
+            className="absolute top-[7%] left-[72%] w-[24%] h-auto z-10 pointer-events-none"
+          >
+            <LottieAnimation
+              ref={butterflyLottieRef}
+              path="/assets/lottie/0Our-Story/butterfly.json"
+              renderer="svg"
+              loop
+              autoplay={false}
+              className="story-illu-group w-full h-auto opacity-100"
+            />
+          </div>
           <LottieAnimation
-            path="/assets/lottie/0Our-Story/helicopter.json"
+            ref={flowersCornerRef}
+            path="/assets/lottie/0Our-Story/flowers-corner.json"
             renderer="svg"
             loop
-            autoplay
-            className="absolute top-[11%] left-[8%] w-[28%] h-auto z-10 pointer-events-none"
-          />
-          <LottieAnimation
-            path="/assets/lottie/0Our-Story/butterfly-2.json"
-            renderer="svg"
-            loop
-            autoplay
-            className="absolute top-[-1%] left-[45%] w-[28%] h-auto z-10 pointer-events-none"
-          />
-          <LottieAnimation
-            path="/assets/lottie/0Our-Story/butterfly.json"
-            renderer="svg"
-            loop
-            autoplay
-            className="absolute top-[0.5%] left-[64%] w-[28%] h-auto z-10 pointer-events-none"
+            autoplay={false}
+            className="story-illu-group absolute bottom-[-2%] right-[-2%] w-[34%] h-auto z-10 opacity-100 pointer-events-none"
           />
 
-          {/* Layer 2: Lossless 1444x1089 foreground cutout so yellow & butterflies stay behind subjects */}
+          {/* Layer 2: Lossless 1444x1089 foreground cutout so yellow wave & all Lotties sit cleanly behind subjects */}
           <svg
             width="1444"
             height="1089"
@@ -256,15 +423,6 @@ export const OurStoryPage: React.FC<SubPageBaseProps> = ({
               preserveAspectRatio="none"
             />
           </svg>
-
-          {/* Corner floral cluster tucked into the bottom-right corner */}
-          <LottieAnimation
-            path="/assets/lottie/0Our-Story/flowers-corner.json"
-            renderer="svg"
-            loop
-            autoplay
-            className="absolute bottom-[-8%] right-[-5%] w-[32%] h-auto z-[14] pointer-events-none"
-          />
         </div>
       </section>
 
@@ -557,7 +715,7 @@ export const CareersPage: React.FC<SubPageBaseProps> = ({
             scrollTrigger: {
               trigger: sceneEl,
               start: 'top bottom',
-              end: 'bottom top',
+              end: 'center 55%',
               scrub: true,
             },
           }
@@ -598,14 +756,14 @@ export const CareersPage: React.FC<SubPageBaseProps> = ({
         if (saturnParallaxRef.current) {
           gsap.fromTo(
             saturnParallaxRef.current,
-            { yPercent: -30 },
+            { yPercent: -8 },
             {
-              yPercent: 30,
+              yPercent: 8,
               ease: 'none',
               scrollTrigger: {
                 trigger: saturnParallaxRef.current,
                 start: 'top bottom',
-                end: 'bottom -100%',
+                end: 'bottom top',
                 scrub: true,
               },
             }
@@ -908,7 +1066,7 @@ export const CareersPage: React.FC<SubPageBaseProps> = ({
           >
             <defs>
               <clipPath id="careersWaveClip">
-                <rect x="0" y="-262" width="1194" height="791" />
+                <rect x="0" y="-340" width="1194" height="900" />
               </clipPath>
             </defs>
             <image
@@ -934,7 +1092,7 @@ export const CareersPage: React.FC<SubPageBaseProps> = ({
           {/* Layer 1: Exact Reference Saturn, Stars & Balloon Lotties behind foreground subjects */}
           <div
             ref={saturnParallaxRef}
-            className="absolute top-[1.4%] left-[23.3%] w-[22%] h-auto z-10 pointer-events-none"
+            className="absolute top-[5%] left-[18.5%] w-[20%] h-auto z-10 pointer-events-none"
           >
             <LottieAnimation
               ref={saturnRef}
@@ -951,7 +1109,7 @@ export const CareersPage: React.FC<SubPageBaseProps> = ({
             renderer="svg"
             loop
             autoplay={false}
-            className="careers-illu-group absolute top-[1.2%] left-[44.3%] w-[19%] h-auto z-10 opacity-100 pointer-events-none"
+            className="careers-illu-group absolute top-[4.5%] left-[44.5%] w-[16%] h-auto z-10 opacity-100 pointer-events-none"
           />
           <LottieAnimation
             ref={balloonRef}
@@ -959,7 +1117,7 @@ export const CareersPage: React.FC<SubPageBaseProps> = ({
             renderer="svg"
             loop
             autoplay={false}
-            className="careers-illu-group absolute top-[19%] left-[68%] w-[33%] h-auto z-10 opacity-100 pointer-events-none"
+            className="careers-illu-group absolute top-[17%] left-[70.5%] w-[30%] h-auto z-10 opacity-100 pointer-events-none"
           />
 
           {/* Layer 2: Unaltered 1444x1089 foreground cutout so waves & Lotties sit cleanly behind subjects */}
@@ -979,7 +1137,7 @@ export const CareersPage: React.FC<SubPageBaseProps> = ({
             />
           </svg>
 
-          {/* Layer 3: Foreground Stacked Books on top of desk + Exact Reference Flower inside white pot */}
+          {/* Layer 3: Foreground Stacked Books on top of desk + Exact Reference Flower tucked inside white pot under desk */}
           <svg
             width="1444"
             height="1089"
@@ -990,7 +1148,7 @@ export const CareersPage: React.FC<SubPageBaseProps> = ({
           >
             <defs>
               <clipPath id="careersVaseClip">
-                <path d="M600 580 H890 V906 H772 Q754 912 736 906 H600 Z" />
+                <path d="M640 760 H870 V906 H772 Q755 912 738 906 H640 Z" />
               </clipPath>
             </defs>
 
@@ -1024,9 +1182,9 @@ export const CareersPage: React.FC<SubPageBaseProps> = ({
               </g>
             </g>
 
-            {/* Botanical Flower neatly scaled and tucked inside the mouth of the white ceramic pot (center x=754, rim y=908) */}
+            {/* Botanical Flower cleanly scaled inside under-desk space & tucked into the white pot mouth (center x=755, rim y=910) */}
             <g clipPath="url(#careersVaseClip)">
-              <g transform="translate(754 912) scale(0.76) translate(-750.8 -911)">
+              <g transform="translate(755 910) scale(0.39) translate(-750.8 -911)">
                 <g className="careers-illu-group" style={{ transformBox: 'fill-box' }}>
                   <path
                     d="M788.50 586.14C780.12 586.14 772.83 590.73 768.93 597.51C765.05 590.73 757.74 586.14 749.36 586.14C740.98 586.14 733.68 590.73 729.79 597.51C725.91 590.73 718.61 586.14 710.22 586.14C697.77 586.14 687.68 596.23 687.68 608.68V641.84C687.68 675.90 715.30 707.60 749.35 707.60C783.42 707.60 811.03 675.90 811.03 641.84V608.68C811.03 596.23 800.93 586.14 788.48 586.14H788.50Z"
@@ -1241,6 +1399,355 @@ export const GlobalHubsPage: React.FC<SubPageBaseProps> = ({
  * 5. CONTACT & GET STARTED PAGE — YadaLearn Support & Onboarding:
  * Aqua-blue hero with layered Lottie animations + white 2-col form card + aqua footer.
  */
+type ContactLottieLayer = Record<string, any>;
+
+/**
+ * Repositions the woman in `0Contact/main.json` down to the bottom edge (flush behind
+ * the white form card so she never floats mid-air or sits near the clouds), scales her
+ * proportionally smaller than the towering smiling hill, and smoothly re-routes the
+ * tin-can string between her lowered cup and the hill's cup.
+ */
+function buildContactMainData(rawData: Record<string, unknown>): Record<string, unknown> {
+  if (!Array.isArray(rawData.layers)) return rawData;
+
+  const layers = rawData.layers as ContactLottieLayer[];
+  const ladyAnchor = [340, 334, 0];
+  const ladyPos = [385, 488, 0];
+  const ladyScale = [72, 72, 100];
+
+  const applyLadyTransform = (layer: ContactLottieLayer): ContactLottieLayer => ({
+    ...layer,
+    ks: {
+      ...(layer.ks || {}),
+      a: { a: 0, k: [...ladyAnchor] },
+      p: { a: 0, k: [...ladyPos] },
+      s: { a: 0, k: [...ladyScale] },
+    },
+  });
+
+  const warpStringPoint = (wx: number, wy: number): [number, number] => {
+    const u = Math.max(0, Math.min(1, (wx - 431.4) / (847.0 - 431.4)));
+    const weight = Math.pow(1 - u, 1.5);
+    const nx = wx + weight * 19.4;
+    let ny = wy + weight * 192.8;
+    if (ny > 420) {
+      ny = 420 + (ny - 420) * 0.35;
+    }
+    return [nx, ny];
+  };
+
+  let extractedTorsoGroups: ContactLottieLayer[] = [];
+  let origHillGroupTr: ContactLottieLayer | null = null;
+
+  const nextLayers: ContactLottieLayer[] = [];
+
+  for (const layer of layers) {
+    if (layer.nm === 'arm Silhouettes' || layer.nm === 'Calque 1 Silhouettes 2') {
+      nextLayers.push(applyLadyTransform(layer));
+      continue;
+    }
+
+    if (layer.nm === 'fil Silhouettes' && Array.isArray(layer.shapes)) {
+      const shapes = layer.shapes.map((group: ContactLottieLayer) => {
+        if (!Array.isArray(group.it)) return group;
+        const tr = group.it.find((item: ContactLottieLayer) => item.ty === 'tr');
+        const p = tr?.p?.k ?? [0, 0];
+        const a = tr?.a?.k ?? [0, 0];
+        const ox = p[0] - a[0];
+        const oy = p[1] - a[1];
+
+        return {
+          ...group,
+          it: group.it.map((item: ContactLottieLayer) => {
+            if (item.ty !== 'sh' || !item.ks?.k) return item;
+            const warpShapeObj = (shapeObj: ContactLottieLayer) => {
+              if (!Array.isArray(shapeObj?.v)) return shapeObj;
+              const newV: [number, number][] = [];
+              const newI: [number, number][] = [];
+              const newO: [number, number][] = [];
+
+              for (let idx = 0; idx < shapeObj.v.length; idx++) {
+                const vx = shapeObj.v[idx][0];
+                const vy = shapeObj.v[idx][1];
+                const ix = shapeObj.i?.[idx]?.[0] ?? 0;
+                const iy = shapeObj.i?.[idx]?.[1] ?? 0;
+                const outX = shapeObj.o?.[idx]?.[0] ?? 0;
+                const outY = shapeObj.o?.[idx]?.[1] ?? 0;
+
+                const wx = ox + vx;
+                const wy = oy + vy;
+                const [nwx, nwy] = warpStringPoint(wx, wy);
+                const [nix, niy] = warpStringPoint(wx + ix, wy + iy);
+                const [nox, noy] = warpStringPoint(wx + outX, wy + outY);
+
+                newV.push([nwx - ox, nwy - oy]);
+                newI.push([nix - nwx, niy - nwy]);
+                newO.push([nox - nwx, noy - nwy]);
+              }
+              return { ...shapeObj, v: newV, i: newI, o: newO };
+            };
+
+            const k = item.ks.k;
+            const warpedK = Array.isArray(k)
+              ? k.map((kf: ContactLottieLayer) =>
+                  Array.isArray(kf.s) ? { ...kf, s: kf.s.map(warpShapeObj) } : kf
+                )
+              : warpShapeObj(k);
+
+            return { ...item, ks: { ...item.ks, k: warpedK } };
+          }),
+        };
+      });
+      nextLayers.push({ ...layer, shapes });
+      continue;
+    }
+
+    if (layer.nm === 'Calque 1 Silhouettes' && Array.isArray(layer.shapes)) {
+      const cleanedShapes = layer.shapes.map((outerGroup: ContactLottieLayer) => {
+        if (!Array.isArray(outerGroup.it)) return outerGroup;
+        const kept: ContactLottieLayer[] = [];
+        for (const item of outerGroup.it) {
+          if (item.ty === 'tr') {
+            origHillGroupTr = item;
+            kept.push(item);
+          } else if (item.nm === 'Groupe 6' || item.nm === 'Groupe 7') {
+            extractedTorsoGroups.push(item);
+          } else {
+            kept.push(item);
+          }
+        }
+        return { ...outerGroup, it: kept };
+      });
+
+      if (extractedTorsoGroups.length > 0) {
+        nextLayers.push(
+          applyLadyTransform({
+            ddd: 0,
+            ind: 99,
+            ty: 4,
+            nm: 'lady_torso',
+            sr: 1,
+            ks: {
+              p: { a: 0, k: [0, 0] },
+              a: { a: 0, k: [0, 0] },
+              s: { a: 0, k: [100, 100] },
+              r: { a: 0, k: 0 },
+              o: { a: 0, k: 100 },
+              sk: { a: 0, k: 0 },
+              sa: { a: 0, k: 0 },
+            },
+            ao: 0,
+            shapes: [
+              {
+                ty: 'gr',
+                it: [
+                  ...extractedTorsoGroups,
+                  origHillGroupTr ?? {
+                    ty: 'tr',
+                    p: { a: 0, k: [788.3, 291.814] },
+                    a: { a: 0, k: [788.3, 291.814] },
+                    s: { a: 0, k: [100, 100] },
+                    r: { a: 0, k: 0 },
+                    o: { a: 0, k: 100 },
+                    sk: { a: 0, k: 0 },
+                    sa: { a: 0, k: 0 },
+                  },
+                ],
+              },
+            ],
+            ip: layer.ip ?? 0,
+            op: layer.op ?? 505,
+            st: layer.st ?? 0,
+            bm: 0,
+          })
+        );
+      }
+
+      nextLayers.push({ ...layer, shapes: cleanedShapes });
+      continue;
+    }
+
+    nextLayers.push(layer);
+  }
+
+  return { ...rawData, layers: nextLayers };
+}
+
+const ContactHeroIllustration: React.FC = () => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const hillPatternRectRef = useRef<SVGRectElement>(null);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const ctx = gsap.context(() => {
+      const scaleGroups = container.querySelectorAll('.scale-group');
+      gsap.set(scaleGroups, { transformOrigin: 'center center', scale: 0.9, opacity: 0 });
+      gsap.to(scaleGroups, {
+        opacity: 1,
+        duration: 0.25,
+        delay: 0.2,
+        stagger: 0.1,
+      });
+      gsap.to(scaleGroups, {
+        scale: 1,
+        ease: 'elastic.out(1, 1)',
+        duration: 1.2,
+        delay: 0.2,
+        stagger: 0.1,
+      });
+
+      if (hillPatternRectRef.current) {
+        ScrollTrigger.create({
+          trigger: container,
+          start: 'top bottom',
+          end: 'bottom top',
+          scrub: true,
+          onUpdate: (self) => {
+            if (hillPatternRectRef.current) {
+              gsap.set(hillPatternRectRef.current, { y: window.innerHeight * self.progress });
+            }
+          },
+        });
+      }
+    }, containerRef);
+
+    return () => ctx.revert();
+  }, []);
+
+  return (
+    <div ref={containerRef} className="relative overflow-hidden w-full h-auto lg:h-full lg:w-auto shrink-0">
+      {/* Background Left Rounded Cloud (high & clear in the upper-left sky, never behind the woman) */}
+      <svg
+        className="w-full h-auto lg:w-auto lg:h-full absolute inset-0 z-10 pointer-events-none"
+        width="1512"
+        height="525"
+        viewBox="0 0 1512 525"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <g clipPath="url(#contact_cloud_clip0)">
+          <g transform="translate(95 58) scale(0.58)">
+            <path
+              d="M308.811 103.637C359.298 103.637 400.29 144.608 400.29 195.051V204.11C400.29 227.4 381.366 246.303 358.065 246.303H259.546C236.234 246.303 217.32 227.389 217.32 204.11V195.051C217.32 144.597 258.312 103.637 308.8 103.637H308.811Z"
+              fill="white"
+            />
+            <path
+              d="M414.151 190.533H203.47C164.05 190.533 132.083 222.467 132.083 261.877C132.083 301.287 164.05 333.221 203.47 333.221H414.141C453.572 333.221 485.528 301.276 485.528 261.877C485.528 222.478 453.561 190.533 414.141 190.533H414.151Z"
+              fill="white"
+            />
+          </g>
+        </g>
+        <defs>
+          <clipPath id="contact_cloud_clip0">
+            <rect width="1512" height="525" fill="white" />
+          </clipPath>
+        </defs>
+      </svg>
+
+      {/* Main Lottie Scene: Large Towering Smiling Teal Hill & Bottom-Grounded Woman */}
+      <div className="absolute top-[0%] left-[-4.5%] w-[113%] h-auto z-10 opacity-100 scale-group pointer-events-none">
+        <LottieAnimation
+          path="/assets/lottie/0Contact/main.json"
+          renderer="svg"
+          loop
+          autoplay
+          transformData={buildContactMainData}
+          className="w-full h-auto"
+        />
+      </div>
+
+      {/* Foreground SVG: Right Tree, Clear Upper-Right Sky Cloud & Center-Bottom Wavy Pink Scalloped Hill */}
+      <svg
+        className="w-full h-auto lg:w-auto lg:h-full relative z-[12] pointer-events-none"
+        width="1512"
+        height="525"
+        viewBox="0 0 1512 525"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <g clipPath="url(#contact_fg_clip0)">
+          <g clipPath="url(#contact_fg_clip1)">
+            <path d="M1301.35 454.059H1243.32V596.103H1301.35V454.059Z" fill="#FD4401" />
+            <path
+              d="M1224.19 392.821C1202.38 386.098 1188 374.639 1188 361.662C1188 347.234 1205.72 334.738 1231.71 328.44C1218.17 321.576 1209.51 311.098 1209.51 299.355C1209.51 278.63 1236.44 261.866 1269.65 261.866C1302.86 261.866 1329.78 278.651 1329.78 299.355C1329.78 311.087 1321.13 321.587 1307.58 328.44C1333.57 334.716 1351.29 347.234 1351.29 361.662C1351.29 374.639 1336.93 386.076 1315.1 392.821C1336.91 399.544 1351.29 411.004 1351.29 423.98C1351.29 444.695 1314.74 461.469 1269.66 461.469C1224.57 461.469 1188.02 444.673 1188.02 423.98C1188.02 411.004 1202.4 399.566 1224.21 392.821H1224.18H1224.19Z"
+              fill="#2668FD"
+            />
+            <g transform="translate(660 24) scale(0.56)">
+              <path
+                d="M1245.58 94H1184.14C1158.7 94 1138.08 114.605 1138.08 140.035C1138.08 165.475 1158.7 186.08 1184.14 186.08H1245.58C1271.02 186.08 1291.65 165.475 1291.65 140.046C1291.65 114.605 1271.02 94 1245.58 94Z"
+                fill="white"
+              />
+              <path
+                d="M1300.11 156.951H1185.3C1165 156.951 1148.56 173.387 1148.56 193.665C1148.56 213.943 1165 230.379 1185.3 230.379H1300.11C1320.41 230.379 1336.85 213.943 1336.85 193.665C1336.85 173.387 1320.41 156.951 1300.11 156.951Z"
+                fill="white"
+              />
+              <path
+                d="M1173.05 156.951H1124.06C1103.78 156.951 1087.32 173.387 1087.32 193.665C1087.32 213.943 1103.78 230.379 1124.06 230.379H1173.05C1193.33 230.379 1209.78 213.943 1209.78 193.665C1209.78 173.387 1193.33 156.951 1173.05 156.951Z"
+                fill="white"
+              />
+            </g>
+            <g className="scale-group">
+              <path
+                d="M922.442 541.642C908.603 508.399 875.796 485.032 837.522 485.032C821.555 485.032 806.537 489.103 793.462 496.252C761.659 441.366 702.288 404.423 634.251 404.423C548.774 404.423 476.939 462.692 456.301 541.642H922.442Z"
+                fill="#FF5FDF"
+              />
+              <g clipPath="url(#contact_hill_clip2)">
+                <rect
+                  ref={hillPatternRectRef}
+                  width="1000"
+                  height="1000"
+                  y="-500"
+                  fill="url(#contactHillPattern)"
+                />
+              </g>
+            </g>
+          </g>
+        </g>
+        <defs>
+          <pattern
+            id="contactHillPattern"
+            x="0"
+            y="0"
+            width="189"
+            height="33"
+            patternUnits="userSpaceOnUse"
+          >
+            <rect width="189" height="33" fill="#FF5FDF" />
+            <path
+              d="M0 12C47.993 12 47.993 25.6499 95.9861 25.6499C143.979 25.6499 143.979 12 191.972 12C239.965 12 239.965 25.6499 287.958 25.6499C335.951 25.6499 335.951 12 383.944 12C431.937 12 431.937 25.6499 479.944 25.6499C527.951 25.6499 527.937 12 575.944 12"
+              stroke="#BE5AFF"
+              strokeWidth="13.6499"
+              strokeMiterlimit="10"
+            />
+          </pattern>
+          <clipPath id="contact_fg_clip0">
+            <rect width="1512" height="525" fill="white" />
+          </clipPath>
+          <clipPath id="contact_fg_clip1">
+            <rect width="1360" height="550" fill="white" transform="translate(132.083 70)" />
+          </clipPath>
+          <clipPath id="contact_hill_clip2">
+            <path d="M922.442 541.642C908.603 508.399 875.796 485.032 837.522 485.032C821.555 485.032 806.537 489.103 793.462 496.252C761.659 441.366 702.288 404.423 634.251 404.423C548.774 404.423 476.939 462.692 456.301 541.642H922.442Z" />
+          </clipPath>
+        </defs>
+      </svg>
+
+      {/* Foreground Left Plant Leaves */}
+      <div className="absolute top-[25%] left-[-15%] w-[40%] h-auto z-[14] opacity-100 scale-group pointer-events-none">
+        <LottieAnimation
+          path="/assets/lottie/0Contact/plant.json"
+          renderer="svg"
+          loop
+          autoplay
+          className="w-full h-auto"
+        />
+      </div>
+    </div>
+  );
+};
+
 export const ContactPage: React.FC<SubPageBaseProps & { mode?: 'contact' | 'get-started' }> = ({
   mode = 'contact',
   onNavigate,
@@ -1278,43 +1785,10 @@ export const ContactPage: React.FC<SubPageBaseProps & { mode?: 'contact' | 'get-
   };
 
   return (
-    <div className="w-full min-h-screen bg-[#cff2f1] text-black overflow-x-clip">
-      {/* Aqua-Blue Hero with Layered Lottie Animations (exact lg:h-[35.5625rem]) */}
-      <section className="relative w-full h-[22rem] lg:h-[35.5625rem] flex items-end justify-center overflow-hidden pt-24">
-        <FloatingCloudShape
-          variant={1}
-          scale={0.65}
-          isStatic
-          className="absolute top-[7rem] left-[8%] z-10 opacity-95"
-        />
-        <FloatingCloudShape
-          variant={2}
-          scale={0.6}
-          isStatic
-          className="absolute top-[8.5rem] right-[10%] z-10 opacity-95"
-        />
-
-        {/* Contact Hero Lottie Scene */}
-        <div className="relative w-full max-w-[68rem] mx-auto flex items-end justify-center z-10">
-          <div className="w-[56%] lg:w-[50%]">
-            <LottieAnimation
-              path="/assets/lottie/0Contact/main.json"
-              renderer="svg"
-              loop
-              autoplay
-              className="w-full h-auto"
-            />
-          </div>
-          <div className="w-[24%] lg:w-[20%] -ml-6">
-            <LottieAnimation
-              path="/assets/lottie/0Contact/plant.json"
-              renderer="svg"
-              loop
-              autoplay
-              className="w-full h-auto"
-            />
-          </div>
-        </div>
+    <div className="w-full min-h-screen bg-[#cff2f1] text-black max-lg:pt-[4.0625rem] overflow-x-clip">
+      {/* Aqua-Blue Hero with Full-Width Layered Lottie & Vector Illustration (exact lg:h-[35.5625rem]) */}
+      <section className="relative w-full lg:h-[35.5625rem] flex items-end justify-center overflow-hidden">
+        <ContactHeroIllustration />
       </section>
 
       {/* White Rounded 2-Column Contact Form Card */}
