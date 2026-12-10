@@ -1791,30 +1791,28 @@ export const ContactPage: React.FC<SubPageBaseProps & { mode?: 'contact' | 'get-
         <ContactHeroIllustration />
       </section>
 
-      {/* White Rounded 2-Column Contact Form Card */}
+      {/* White Rounded Contact Form Card */}
       <section className="px-5 lg:px-[3.125rem] mb-12 lg:mb-16">
-        <div className="bg-white corners-small py-12 px-6 lg:py-24 lg:px-16 grid grid-cols-12 gap-10 shadow-sm">
-          <div className="col-span-12 lg:col-start-2 lg:col-span-4 flex flex-col justify-start gap-6">
-            <h1 className="title-4 text-black">
-              {mode === 'get-started'
-                ? 'Ready to jump in? Drop your details and we will get your account rolling with zero pressure and real people who care.'
-                : 'Whether you need support, have a quick question, or just want to say hey, we are here with real people who care.'}
-            </h1>
-            <div className="space-y-3 text-body text-black/80">
-              <p>
-                <a href="mailto:hello@yadalearn.com" className="underline hover:text-[#2668fd]">
-                  hello@yadalearn.com
-                </a>
-              </p>
-              <p>Live Classes, Institutions, Study Buddy &amp; Family Sync</p>
-              <div className="pt-4">
-                <p className="font-bold text-black">Support Hours</p>
-                <p className="text-small text-black/70">Monday to Saturday, 9am to 8pm</p>
-              </div>
+        <div
+          className={`bg-white corners-small py-12 px-6 lg:py-24 lg:px-16 shadow-sm ${
+            mode === 'get-started' ? 'grid grid-cols-12 gap-10' : ''
+          }`}
+        >
+          {mode === 'get-started' && (
+            <div className="col-span-12 lg:col-start-2 lg:col-span-4 flex flex-col justify-start gap-6">
+              <h1 className="title-4 text-black">
+                Ready to jump in? Drop your details and we will get your account rolling with zero pressure and real people who care.
+              </h1>
             </div>
-          </div>
+          )}
 
-          <div className="col-span-12 lg:col-start-7 lg:col-span-5">
+          <div
+            className={
+              mode === 'get-started'
+                ? 'col-span-12 lg:col-start-7 lg:col-span-5'
+                : 'w-full max-w-[46rem] mx-auto'
+            }
+          >
             {sent ? (
               <div className="bg-[#eef9f8] rounded-2xl p-8 lg:p-10 text-center">
                 <h2 className="title-4 text-[#005c00] mb-3">You’re all set, {firstName}!</h2>

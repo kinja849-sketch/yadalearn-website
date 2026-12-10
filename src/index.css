@@ -725,6 +725,64 @@
   transform: scale(1) rotate(0deg);
 }
 
+/* Footer Balloon Logo & Per-Letter Float on Hover */
+@keyframes footerBalloonBobLeft {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-2deg);
+  }
+  30% {
+    transform: translate3d(-2px, -7px, 0) rotate(-3.2deg);
+  }
+  65% {
+    transform: translate3d(2px, -2px, 0) rotate(0.8deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-2deg);
+  }
+}
+
+@keyframes footerBalloonBobRight {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(2deg);
+  }
+  30% {
+    transform: translate3d(2px, -7px, 0) rotate(3.2deg);
+  }
+  65% {
+    transform: translate3d(-2px, -2px, 0) rotate(-0.8deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(2deg);
+  }
+}
+
+.footer-balloon-piece {
+  transform-origin: center bottom;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.footer-balloon-letter-img {
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.12));
+  transform-origin: center bottom;
+  transition: filter 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, filter;
+}
+
+.footer-balloon-piece[data-floating='true'] {
+  transform: translate3d(0, -22px, 0) scale(1.08);
+}
+
+.footer-balloon-piece[data-floating='true'][data-tilt='-1'] .footer-balloon-letter-img {
+  filter: drop-shadow(0 22px 20px rgba(0, 0, 0, 0.2));
+  animation: footerBalloonBobLeft 2.8s ease-in-out infinite;
+}
+
+.footer-balloon-piece[data-floating='true'][data-tilt='1'] .footer-balloon-letter-img {
+  filter: drop-shadow(0 22px 20px rgba(0, 0, 0, 0.2));
+  animation: footerBalloonBobRight 2.8s ease-in-out infinite;
+}
+
 /* Reduced motion compliance */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
